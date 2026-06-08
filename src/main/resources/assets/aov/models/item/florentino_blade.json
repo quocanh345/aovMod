@@ -1,0 +1,141 @@
+{
+  "credit": "Made with Blockbench",
+  "parent": "builtin/entity",
+  "texture_size": [
+    32,
+    32
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        3,
+        90,
+        0
+      ],
+      "translation": [
+        2,
+        -7.75,
+        -0.5
+      ],
+      "scale": [
+        2.41,
+        2.41,
+        2.41
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        3,
+        90,
+        0
+      ],
+      "translation": [
+        2,
+        -7.75,
+        2
+      ],
+      "scale": [
+        2.41,
+        2.41,
+        2.41
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -13,
+        -68,
+        0
+      ],
+      "translation": [
+        3.25,
+        -4.25,
+        0
+      ],
+      "scale": [
+        1.66,
+        1.66,
+        1.66
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -13,
+        -68,
+        0
+      ],
+      "translation": [
+        2.25,
+        -4.25,
+        0
+      ],
+      "scale": [
+        1.66,
+        1.66,
+        1.66
+      ]
+    },
+    "ground": {
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        -11,
+        0
+      ],
+      "scale": [
+        1.77,
+        1.77,
+        1.77
+      ]
+    },
+    "gui": {
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "translation": [
+        -9.25,
+        -11,
+        -0.25
+      ],
+      "scale": [
+        2.07,
+        1.86,
+        1.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        45
+      ],
+      "translation": [
+        13.25,
+        -11,
+        2.5
+      ],
+      "scale": [
+        2.18,
+        2.18,
+        2.18
+      ]
+    },
+    "on_shelf": {
+      "translation": [
+        1.75,
+        0,
+        0
+      ],
+      "scale": [
+        3.38,
+        3.38,
+        3.38
+      ]
+    }
+  }
+}

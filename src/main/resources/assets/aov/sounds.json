@@ -1,0 +1,10 @@
+{
+  "skill3_theme": {
+    "sounds": [
+      {
+        "name": "aov:skill3_theme",
+        "stream": true
+      }
+    ]
+  }
+}

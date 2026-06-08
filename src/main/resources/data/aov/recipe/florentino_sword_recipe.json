@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "S",
+    "H"
+  ],
+  "key": {
+    "B": {
+      "item": "aov:florentino_blade"
+    },
+    "S": {
+      "item": "aov:florentino_sphre"
+    },
+    "H": {
+      "item": "aov:florentino_hilt"
+    }
+  },
+  "result": {
+    "id": "aov:florentino_sword"
+  }
+}
