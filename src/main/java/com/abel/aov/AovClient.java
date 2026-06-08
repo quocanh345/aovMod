@@ -247,9 +247,8 @@ public class AovClient {
     }
 
     private void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            PlayerAnimationHandler.registerFactory();
-        });
+        // Không dùng enqueueWork — chạy trực tiếp sau khi mod layer đã load xong
+        PlayerAnimationHandler.registerFactory();
     }
 
     private void onLeftClickBlockEnhanced(PlayerInteractEvent.LeftClickBlock event) {
