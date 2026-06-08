@@ -12,6 +12,9 @@ public class StatModifier {
     public double attackSpeed = 0;
     public double cooldownReduction = 0;
     public double movementSpeed = 0;
+    public double maxHPBonus = 0;
+    public double attackSpeedBonus = 0;
+    public double armorPenetration = 0;
 
     // Builder pattern cho dễ dùng
     public StatModifier physicalDamage(double v) { this.physicalDamage = v; return this; }
@@ -23,4 +26,8 @@ public class StatModifier {
     public StatModifier lifesteal(double v) { this.lifesteal = v; return this; }
     public StatModifier cooldownReduction(double v) { this.cooldownReduction = v; return this; }
     public StatModifier movementSpeed(double v) { this.movementSpeed = v; return this; }
+    public StatModifier maxHPBonus(double v) { this.maxHPBonus = v; return this; }
+    public StatModifier attackSpeedBonus(double v) { this.attackSpeedBonus = v; return this; }
+    public StatModifier armorPenetration(double v) { this.armorPenetration = v; return this; }
+
 }

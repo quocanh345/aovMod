@@ -6,6 +6,7 @@ import com.abel.aov.event.AovEventHandler;
 import com.abel.aov.hero.HeroRegistry;
 import com.abel.aov.item.armor.FlorentinoArmorMaterial;
 import com.abel.aov.shop.ModShopItems;
+import com.abel.aov.shop.ShopHandler;
 import com.abel.aov.skill.PlayerSkillData;
 import com.abel.aov.skill.SkillHandler;
 import com.abel.aov.skill.SkillSetRegistry;
@@ -79,12 +80,12 @@ public class AovMod {
                 output.accept(ModItems.FLORENTINO_CHESTPLATE.get());
                 output.accept(ModItems.FLORENTINO_LEGGINGS.get());
                 output.accept(ModItems.FLORENTINO_BOOTS.get());// Add the example item to the tab. For your own tabs, this method is preferred over the event
-                output.accept(ModShopItems.IRON_DAGGER.get());
-                output.accept(ModShopItems.MAGIC_STAFF.get());
-                output.accept(ModShopItems.IRON_SHIELD.get());
-                output.accept(ModShopItems.CRIT_EDGE.get());
-                output.accept(ModShopItems.VAMPIRIC_BLADE.get());
-                output.accept(ModShopItems.SWIFT_BOOTS_ITEM.get());
+                output.accept(ModShopItems.NANH_FENRIR.get());
+                output.accept(ModShopItems.GOD_SWORD.get());
+                output.accept(ModShopItems.THE_DEATH_SCYTHE.get());
+                output.accept(ModShopItems.LOVING_LONGINUS.get());
+                output.accept(ModShopItems.LOST_SHIELD.get());
+                output.accept(ModShopItems.DEMON_SWORD.get());
             }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
@@ -144,23 +145,6 @@ public class AovMod {
     }
     private void registerPayloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) {
         final var registrar = event.registrar("1");
-
-        // SkillPacket: client → server
-        registrar.playToServer(
-                com.abel.aov.network.SkillPacket.TYPE,
-                com.abel.aov.network.SkillPacket.STREAM_CODEC,
-                (packet, context) -> {
-                    context.enqueueWork(() -> {
-                        net.minecraft.server.level.ServerPlayer player =
-                                (net.minecraft.server.level.ServerPlayer) context.player();
-                        switch (packet.skillId()) {
-                            case 1 -> com.abel.aov.skill.SkillHandler.useSkill1(player);
-                            case 2 -> com.abel.aov.skill.SkillHandler.useSkill2(player, packet.isMoving());
-                            case 3 -> com.abel.aov.skill.SkillHandler.useSkill3(player);
-                        }
-                    });
-                }
-        );
 
         // LockTargetPacket: client → server
         registrar.playToServer(
@@ -279,6 +263,18 @@ public class AovMod {
                         com.abel.aov.client.HeroUIData.cooldownReduction = packet.cooldownReduction();
                         com.abel.aov.client.HeroUIData.movementSpeed = packet.movementSpeed();
                         com.abel.aov.client.HeroUIData.heroId = packet.heroId();
+                    });
+                }
+        );
+
+        registrar.playToServer(
+                com.abel.aov.network.ShopActionPacket.TYPE,
+                com.abel.aov.network.ShopActionPacket.STREAM_CODEC,
+                (packet, context) -> {
+                    context.enqueueWork(() -> {
+                        net.minecraft.server.level.ServerPlayer player =
+                                (net.minecraft.server.level.ServerPlayer) context.player();
+                        ShopHandler.handle(player, packet);
                     });
                 }
         );

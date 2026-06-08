@@ -1,5 +1,6 @@
 package com.abel.aov.damage;
 
+import com.abel.aov.shop.PassiveHandler;
 import com.abel.aov.stat.HeroStats;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,15 +23,18 @@ public class DamageCalculator {
     public static float calculate(ServerPlayer attacker, LivingEntity target,
                                   float baseDamage, DamageType type) {
         HeroStats stats = HeroStats.get(attacker);
-
-        // Tính crit
         float damage = applyCrit(baseDamage, stats);
 
-        // Tính theo damage type
         damage = switch (type) {
-            case PHYSICAL -> applyArmor(damage + (float) stats.totalPhysicalDamage, target);
-            case MAGIC -> applyMagicResist(damage + (float) stats.totalMagicDamage, target);
-            case TRUE -> damage; // không giảm
+            case PHYSICAL -> {
+                float dmg = damage + (float) stats.totalPhysicalDamage;
+                // Armor penetration
+                double effectiveArmor = getEffectiveArmor(attacker, target);
+                yield (float)(dmg * 100.0 / (100.0 + effectiveArmor));
+            }
+            case MAGIC -> applyMagicResist(
+                    damage + (float) stats.totalMagicDamage, target);
+            case TRUE -> damage;
             case MIXED -> {
                 float half = damage / 2f;
                 yield applyArmor(half + (float) stats.totalPhysicalDamage / 2, target)
@@ -38,18 +42,33 @@ public class DamageCalculator {
             }
         };
 
+        // Execute passive
+        damage = PassiveHandler.applyExecute(attacker, target, damage);
+
         return Math.max(damage, 0);
     }
 
-    /**
-     * Áp dụng lifesteal sau khi gây damage
-     */
-    public static void applyLifesteal(ServerPlayer attacker, float damageDealt) {
+    // Armor penetration
+    private static double getEffectiveArmor(ServerPlayer attacker, LivingEntity target) {
         HeroStats stats = HeroStats.get(attacker);
-        if (stats.totalLifesteal <= 0) return;
-        float healAmount = damageDealt * (float) stats.totalLifesteal;
-        attacker.heal(healAmount);
+        double armor = 0;
+        if (target instanceof ServerPlayer tp) {
+            armor = HeroStats.get(tp).totalArmor;
+        }
+        armor += target.getAttributeValue(
+                net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        // Giảm armor theo penetration
+        armor *= (1.0 - stats.totalArmorPenetration);
+        return Math.max(armor, 0);
     }
+
+    // Cập nhật applyLifesteal dùng passive lifesteal
+    public static void applyLifesteal(ServerPlayer attacker, float damageDealt) {
+        float lifesteal = PassiveHandler.getEffectiveLifesteal(attacker);
+        if (lifesteal <= 0) return;
+        attacker.heal(damageDealt * lifesteal);
+    }
+
 
     /**
      * Công thức giảm damage theo Armor

@@ -49,6 +49,14 @@ public class HeroStats {
     public double totalLifesteal = 0;
     public double totalCooldownReduction = 0;
     public double totalMovementSpeed = 0;
+    // Thêm vào HeroStats
+    public double maxHPBonus = 0;
+    public double attackSpeedBonus = 0;
+    public double armorPenetration = 0; // 0.0 - 1.0
+
+    public double totalMaxHPBonus = 0;
+    public double totalAttackSpeedBonus = 0;
+    public double totalArmorPenetration = 0;
 
     // ── Reset ─────────────────────────────────────────────────────────────────
     public void reset() {
@@ -62,5 +70,8 @@ public class HeroStats {
         attackSpeed = 0;
         cooldownReduction = 0;
         movementSpeed = 0;
+        maxHPBonus = 0;
+        attackSpeedBonus = 0;
+        armorPenetration = 0;
     }
 }

@@ -1,11 +1,11 @@
 package com.abel.aov.event;
 
 import com.abel.aov.AovMod;
-import com.abel.aov.AovSkillConfig;
 import com.abel.aov.damage.DamageCalculator;
 import com.abel.aov.damage.DamageType;
 import com.abel.aov.hero.HeroSystem;
 import com.abel.aov.item.FlorentinoSwordItem;
+import com.abel.aov.shop.PassiveHandler;
 import com.abel.aov.skill.*;
 import com.abel.aov.stat.HeroStats;
 import com.abel.aov.stat.StatCalculator;
@@ -15,7 +15,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
-import net.neoforged.neoforge.common.util.TriState;
 
 public class AovEventHandler {
 
@@ -29,15 +28,18 @@ public class AovEventHandler {
         PlayerSkillData.tickCooldowns(player);
         PlayerSkillData.tickSuperEnhanced(player);
 
+        // Tick passive cooldowns
+        PassiveHandler.tick(player);
+
         // Miễn knockback từ explosion khi super enhanced
         if (PlayerSkillData.isSuperEnhanced(player)) {
             net.minecraft.world.phys.Vec3 vel = player.getDeltaMovement();
-            if (vel.horizontalDistance() > 0.3) {
+            if (vel.horizontalDistance() > 1.0) {
                 player.setDeltaMovement(0, vel.y, 0);
             }
         }
 
-        // Sync về client mỗi 5 ticks
+        // Sync skill data về client mỗi 5 ticks
         if (player.tickCount % 5 == 0) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new com.abel.aov.network.SyncSkillDataPacket(
@@ -52,6 +54,7 @@ public class AovEventHandler {
             );
         }
 
+        // Freeze logic
         if (PlayerSkillData.isFrozen(player)) {
             net.minecraft.world.phys.Vec3 frozenPos = PlayerSkillData.getFrozenPosition(player);
             if (frozenPos != null) {
@@ -60,6 +63,7 @@ public class AovEventHandler {
             }
         }
 
+        // Sync hero stats về client mỗi 20 ticks
         if (player.tickCount % 20 == 0) {
             HeroStats stats = HeroStats.get(player);
             String heroId = HeroSystem.getActiveHero(player);
@@ -94,21 +98,18 @@ public class AovEventHandler {
             }
 
             if (PlayerSkillData.isEnhanced(player)) {
-                // Cancel đánh thường hoàn toàn khi đang enhanced
                 event.setCanceled(true);
-                // Trigger enhanced attack vào locked target
                 SkillHandler.triggerEnhancedAttack(player);
                 return;
             }
 
-            if (player.getMainHandItem().getItem() instanceof FlorentinoSwordItem) {
-                float baseDamage = (float) player.getAttributeValue(
-                        net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-                float finalDamage = DamageCalculator.calculate(
-                        player, target, baseDamage, DamageType.PHYSICAL);
-                event.setAmount(finalDamage);
-                DamageCalculator.applyLifesteal(player, finalDamage);
-            }
+            // Đánh thường — áp dụng DamageCalculator
+            float baseDamage = (float) player.getAttributeValue(
+                    net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            float finalDamage = DamageCalculator.calculate(
+                    player, target, baseDamage, DamageType.PHYSICAL);
+            event.setAmount(finalDamage);
+            DamageCalculator.applyLifesteal(player, finalDamage);
 
         } catch (Exception e) {
             AovMod.LOGGER.error("onAttack error: ", e);
@@ -116,10 +117,39 @@ public class AovEventHandler {
     }
 
     @SubscribeEvent
+    public void onPlayerHurt(LivingIncomingDamageEvent event) {
+        try {
+            if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+            // Undying passive
+            if (PassiveHandler.tryUndying(player, event.getAmount())) {
+                event.setCanceled(true);
+                return;
+            }
+
+            // Sentinel passive
+            if (event.getSource().getEntity() instanceof LivingEntity attacker) {
+                PassiveHandler.applySentinel(player, attacker);
+            }
+
+            // Auto-lock khi bị tấn công
+            if (player.getMainHandItem().getItem() instanceof FlorentinoSwordItem) {
+                if (!LockTargetData.hasTarget(player)) {
+                    if (event.getSource().getEntity() instanceof LivingEntity attacker) {
+                        LockTargetData.setTarget(player, attacker.getUUID());
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            AovMod.LOGGER.error("onPlayerHurt error: ", e);
+        }
+    }
+
+    @SubscribeEvent
     public void onKnockback(LivingKnockBackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
-        // Miễn hoàn toàn khi super enhanced
         if (PlayerSkillData.isSuperEnhanced(player)) {
             event.setCanceled(true);
             return;
@@ -134,20 +164,10 @@ public class AovEventHandler {
     }
 
     @SubscribeEvent
-    public void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
-        try {
-            DelayedTaskQueue.tick();
-        } catch (Exception e) {
-            AovMod.LOGGER.error("onServerTick error: ", e);
-        }
-    }
-
-    @SubscribeEvent
     public void onEffectApplicable(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!PlayerSkillData.isSuperEnhanced(player)) return;
 
-        // Miễn TẤT CẢ effect bất lợi — chỉ cho qua effect có lợi
         net.minecraft.world.effect.MobEffectInstance instance = event.getEffectInstance();
         if (!instance.getEffect().value().isBeneficial()) {
             event.setResult(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
@@ -155,21 +175,11 @@ public class AovEventHandler {
     }
 
     @SubscribeEvent
-    public void onPlayerHurt(LivingIncomingDamageEvent event) {
+    public void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         try {
-            // Chỉ xử lý khi player bị tấn công
-            if (!(event.getEntity() instanceof ServerPlayer player)) return;
-            if (!(player.getMainHandItem().getItem() instanceof FlorentinoSwordItem)) return;
-
-            // Chỉ lock khi chưa có target
-            if (LockTargetData.hasTarget(player)) return;
-
-            // Attacker phải là LivingEntity
-            if (!(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
-
-            LockTargetData.setTarget(player, attacker.getUUID());
+            DelayedTaskQueue.tick();
         } catch (Exception e) {
-            AovMod.LOGGER.error("onPlayerHurt error: ", e);
+            AovMod.LOGGER.error("onServerTick error: ", e);
         }
     }
 
