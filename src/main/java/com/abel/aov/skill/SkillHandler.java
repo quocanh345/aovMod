@@ -152,16 +152,6 @@ public class SkillHandler {
 
         if (target == null) return;
 
-        float baseDamage = (float) player.getAttributeValue(
-                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-
-        float finalDamage = DamageCalculator.calculate(
-                player, finalTarget, baseDamage, DamageType.PHYSICAL);
-        finalDamage *= AovSkillConfig.CONFIG.enhancedDamageMultiplier.get().floatValue();
-
-        finalTarget.hurt(player.damageSources().playerAttack(player), finalDamage);
-        DamageCalculator.applyLifesteal(player, finalDamage);
-
         final LivingEntity finalTarget = target;
 
         DelayedTaskQueue.schedule(1, () -> {
@@ -169,13 +159,17 @@ public class SkillHandler {
             player.teleportTo(finalTarget.getX(), finalTarget.getY(), finalTarget.getZ());
             player.hurtMarked = true;
 
-            // Damage
-            finalTarget.hurt(
-                    player.damageSources().playerAttack(player),
-                    baseDamage * AovSkillConfig.CONFIG.enhancedDamageMultiplier.get().floatValue()
-            );
+            // Tính damage
+            float baseDamage = (float) player.getAttributeValue(
+                    net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            float finalDamage = DamageCalculator.calculate(
+                    player, finalTarget, baseDamage, DamageType.PHYSICAL);
+            finalDamage *= AovSkillConfig.CONFIG.enhancedDamageMultiplier.get().floatValue();
 
-            // Heal
+            // Gây damage
+            finalTarget.hurt(player.damageSources().playerAttack(player), finalDamage);
+
+            // Lifesteal
             float lifesteal = PlayerSkillData.isSuperEnhanced(player)
                     ? AovSkillConfig.CONFIG.skill3SuperLifestealPercent.get().floatValue()
                     : AovSkillConfig.CONFIG.enhancedLifestealPercent.get().floatValue();
