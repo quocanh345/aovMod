@@ -30,4 +30,12 @@ public class ModKeybinds {
             GLFW.GLFW_KEY_R,
             "key.categories.aov"
     );
+
+    public static final KeyMapping OPEN_UI = new KeyMapping(
+            "key.aov.open_ui",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_TAB,
+            "key.categories.aov"
+    );
 }

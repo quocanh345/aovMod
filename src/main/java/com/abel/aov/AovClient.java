@@ -56,6 +56,7 @@ public class AovClient {
         event.register(ModKeybinds.SKILL_1);
         event.register(ModKeybinds.SKILL_2);
         event.register(ModKeybinds.SKILL_3);
+        event.register(ModKeybinds.OPEN_UI);
     }
 
     private void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -137,6 +138,10 @@ public class AovClient {
             playSkill3Music();
         } else {
             stopSkill3Music();
+        }
+
+        if (ModKeybinds.OPEN_UI.consumeClick()) {
+            Minecraft.getInstance().setScreen(new HeroUIScreen());
         }
     }
 

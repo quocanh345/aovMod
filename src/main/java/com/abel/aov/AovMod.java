@@ -263,5 +263,24 @@ public class AovMod {
                     });
                 }
         );
+
+        registrar.playToClient(
+                com.abel.aov.network.SyncHeroStatsPacket.TYPE,
+                com.abel.aov.network.SyncHeroStatsPacket.STREAM_CODEC,
+                (packet, context) -> {
+                    context.enqueueWork(() -> {
+                        com.abel.aov.client.HeroUIData.physicalDamage = packet.physicalDamage();
+                        com.abel.aov.client.HeroUIData.magicDamage = packet.magicDamage();
+                        com.abel.aov.client.HeroUIData.armor = packet.armor();
+                        com.abel.aov.client.HeroUIData.magicResist = packet.magicResist();
+                        com.abel.aov.client.HeroUIData.critRate = packet.critRate();
+                        com.abel.aov.client.HeroUIData.critDamage = packet.critDamage();
+                        com.abel.aov.client.HeroUIData.lifesteal = packet.lifesteal();
+                        com.abel.aov.client.HeroUIData.cooldownReduction = packet.cooldownReduction();
+                        com.abel.aov.client.HeroUIData.movementSpeed = packet.movementSpeed();
+                        com.abel.aov.client.HeroUIData.heroId = packet.heroId();
+                    });
+                }
+        );
     }
 }

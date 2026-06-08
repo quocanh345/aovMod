@@ -7,6 +7,7 @@ import com.abel.aov.damage.DamageType;
 import com.abel.aov.hero.HeroSystem;
 import com.abel.aov.item.FlorentinoSwordItem;
 import com.abel.aov.skill.*;
+import com.abel.aov.stat.HeroStats;
 import com.abel.aov.stat.StatCalculator;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -57,6 +58,25 @@ public class AovEventHandler {
                 player.setDeltaMovement(0, 0, 0);
                 player.teleportTo(frozenPos.x, frozenPos.y, frozenPos.z);
             }
+        }
+
+        if (player.tickCount % 20 == 0) {
+            HeroStats stats = HeroStats.get(player);
+            String heroId = HeroSystem.getActiveHero(player);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                    new com.abel.aov.network.SyncHeroStatsPacket(
+                            stats.totalPhysicalDamage,
+                            stats.totalMagicDamage,
+                            stats.totalArmor,
+                            stats.totalMagicResist,
+                            stats.totalCritRate,
+                            stats.totalCritDamage,
+                            stats.totalLifesteal,
+                            stats.totalCooldownReduction,
+                            stats.totalMovementSpeed,
+                            heroId != null ? heroId : ""
+                    )
+            );
         }
     }
 
