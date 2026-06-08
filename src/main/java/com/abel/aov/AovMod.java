@@ -3,9 +3,12 @@ package com.abel.aov;
 import com.abel.aov.client.SkillHudData;
 import com.abel.aov.entity.ModEntities;
 import com.abel.aov.event.AovEventHandler;
+import com.abel.aov.hero.HeroRegistry;
 import com.abel.aov.item.armor.FlorentinoArmorMaterial;
+import com.abel.aov.shop.ModShopItems;
 import com.abel.aov.skill.PlayerSkillData;
 import com.abel.aov.skill.SkillHandler;
+import com.abel.aov.skill.SkillSetRegistry;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 
@@ -76,6 +79,12 @@ public class AovMod {
                 output.accept(ModItems.FLORENTINO_CHESTPLATE.get());
                 output.accept(ModItems.FLORENTINO_LEGGINGS.get());
                 output.accept(ModItems.FLORENTINO_BOOTS.get());// Add the example item to the tab. For your own tabs, this method is preferred over the event
+                output.accept(ModShopItems.IRON_DAGGER.get());
+                output.accept(ModShopItems.MAGIC_STAFF.get());
+                output.accept(ModShopItems.IRON_SHIELD.get());
+                output.accept(ModShopItems.CRIT_EDGE.get());
+                output.accept(ModShopItems.VAMPIRIC_BLADE.get());
+                output.accept(ModShopItems.SWIFT_BOOTS_ITEM.get());
             }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
@@ -110,6 +119,9 @@ public class AovMod {
         AovEventHandler.register();
         FlorentinoArmorMaterial.ARMOR_MATERIALS.register(modEventBus);
         ModSounds.SOUNDS.register(modEventBus);
+        HeroRegistry.registerAll();
+        SkillSetRegistry.registerAll();
+        ModShopItems.ITEMS.register(modEventBus);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -120,6 +132,7 @@ public class AovMod {
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(EXAMPLE_BLOCK_ITEM);
+
         }
     }
 
@@ -222,6 +235,31 @@ public class AovMod {
                         SkillHudData.superEnhancedMax = packet.superEnhancedMax();
                         SkillHudData.isEnhanced = packet.isEnhanced();
                         SkillHudData.isSuperEnhanced = packet.isSuperEnhanced();
+                    });
+                }
+        );
+
+        registrar.playToServer(
+                com.abel.aov.network.SkillPacket.TYPE,
+                com.abel.aov.network.SkillPacket.STREAM_CODEC,
+                (packet, context) -> {
+                    context.enqueueWork(() -> {
+                        net.minecraft.server.level.ServerPlayer player =
+                                (net.minecraft.server.level.ServerPlayer) context.player();
+
+                        // Lấy hero đang active
+                        String heroId = com.abel.aov.hero.HeroSystem.getActiveHero(player);
+                        if (heroId == null) return; // không có hero active
+
+                        com.abel.aov.skill.SkillSet skillSet =
+                                com.abel.aov.skill.SkillSetRegistry.get(heroId);
+                        if (skillSet == null) return;
+
+                        switch (packet.skillId()) {
+                            case 1 -> skillSet.useSkill1(player);
+                            case 2 -> skillSet.useSkill2(player, packet.isMoving());
+                            case 3 -> skillSet.useSkill3(player);
+                        }
                     });
                 }
         );

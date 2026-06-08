@@ -2,8 +2,12 @@ package com.abel.aov.event;
 
 import com.abel.aov.AovMod;
 import com.abel.aov.AovSkillConfig;
+import com.abel.aov.damage.DamageCalculator;
+import com.abel.aov.damage.DamageType;
+import com.abel.aov.hero.HeroSystem;
 import com.abel.aov.item.FlorentinoSwordItem;
 import com.abel.aov.skill.*;
+import com.abel.aov.stat.StatCalculator;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -77,8 +81,14 @@ public class AovEventHandler {
                 return;
             }
 
-            // Không enhanced — đánh thường bình thường
-            // Tầm giới hạn do ENTITY_INTERACTION_RANGE trong FlorentinoSwordItem
+            if (player.getMainHandItem().getItem() instanceof FlorentinoSwordItem) {
+                float baseDamage = (float) player.getAttributeValue(
+                        net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                float finalDamage = DamageCalculator.calculate(
+                        player, target, baseDamage, DamageType.PHYSICAL);
+                event.setAmount(finalDamage);
+                DamageCalculator.applyLifesteal(player, finalDamage);
+            }
 
         } catch (Exception e) {
             AovMod.LOGGER.error("onAttack error: ", e);
@@ -165,5 +175,12 @@ public class AovEventHandler {
         } catch (Exception e) {
             AovMod.LOGGER.error("onMobDeath error: ", e);
         }
+    }
+
+    @SubscribeEvent
+    public void onEquipmentChange(net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        StatCalculator.recalculate(player);
+        HeroSystem.checkAndActivate(player);
     }
 }

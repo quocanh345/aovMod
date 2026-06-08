@@ -1,6 +1,8 @@
 package com.abel.aov.skill;
 
 import com.abel.aov.AovSkillConfig;
+import com.abel.aov.damage.DamageCalculator;
+import com.abel.aov.damage.DamageType;
 import com.abel.aov.entity.FlorentinoOrbEntity;
 import com.abel.aov.entity.FlorentinoProjEntity;
 import com.abel.aov.item.FlorentinoSwordItem;
@@ -153,6 +155,13 @@ public class SkillHandler {
         float baseDamage = (float) player.getAttributeValue(
                 net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
 
+        float finalDamage = DamageCalculator.calculate(
+                player, finalTarget, baseDamage, DamageType.PHYSICAL);
+        finalDamage *= AovSkillConfig.CONFIG.enhancedDamageMultiplier.get().floatValue();
+
+        finalTarget.hurt(player.damageSources().playerAttack(player), finalDamage);
+        DamageCalculator.applyLifesteal(player, finalDamage);
+
         final LivingEntity finalTarget = target;
 
         DelayedTaskQueue.schedule(1, () -> {
@@ -220,7 +229,10 @@ public class SkillHandler {
     private static void dealArmorIgnoringDamage(ServerPlayer player, LivingEntity target) {
         float baseDamage = (float) player.getAttributeValue(
                 net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-        target.hurt(player.damageSources().magic(), baseDamage);
+        float finalDamage = DamageCalculator.calculate(
+                player, target, baseDamage, DamageType.TRUE);
+        target.hurt(player.damageSources().magic(), finalDamage);
+        DamageCalculator.applyLifesteal(player, finalDamage);
     }
 
     private static double[] findValidOrbPosition(Level level, LivingEntity target,

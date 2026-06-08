@@ -9,4 +9,5 @@ public class SkillHudData {
     public static boolean isEnhanced = false;
     public static boolean isSuperEnhanced = false;
     public static boolean skill2Hit = false;
+    public static boolean hasActiveHero = false;
 }
