@@ -108,6 +108,7 @@ public class AovEventHandler {
                     net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
             float finalDamage = DamageCalculator.calculate(
                     player, target, baseDamage, DamageType.PHYSICAL);
+            finalDamage = PassiveHandler.applyEmpoweredAttack(player, finalDamage);
             event.setAmount(finalDamage);
             DamageCalculator.applyLifesteal(player, finalDamage);
 
@@ -128,9 +129,13 @@ public class AovEventHandler {
             }
 
             // Sentinel passive
+            // Trong onPlayerHurt — THORNS
             if (event.getSource().getEntity() instanceof LivingEntity attacker) {
+                PassiveHandler.applyThorns(player, attacker, event.getAmount());
                 PassiveHandler.applySentinel(player, attacker);
             }
+
+// Trong onAttack — EMPOWERED ATTACK
 
             // Auto-lock khi bị tấn công
             if (player.getMainHandItem().getItem() instanceof FlorentinoSwordItem) {

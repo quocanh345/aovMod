@@ -38,4 +38,12 @@ public class ModKeybinds {
             GLFW.GLFW_KEY_TAB,
             "key.categories.aov"
     );
+
+    public static final KeyMapping ACTIVE_ITEM = new KeyMapping(
+            "key.aov.active_item",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_UNKNOWN, // player tự set
+            "key.categories.aov"
+    );
 }

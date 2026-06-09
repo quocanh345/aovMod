@@ -6,6 +6,7 @@ import com.abel.aov.damage.DamageType;
 import com.abel.aov.entity.FlorentinoOrbEntity;
 import com.abel.aov.entity.FlorentinoProjEntity;
 import com.abel.aov.item.FlorentinoSwordItem;
+import com.abel.aov.shop.PassiveHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -28,6 +29,8 @@ public class SkillHandler {
         player.level().addFreshEntity(proj);
 
         PlayerSkillData.setCooldown(player, 1, AovSkillConfig.CONFIG.skill1Cooldown.get());
+        com.abel.aov.shop.PassiveHandler.onSkillUsed(player);
+        com.abel.aov.shop.PassiveHandler.applyIcyCloak(player);
     }
 
     // ── Skill 2 ──────────────────────────────────────────────────────────────
@@ -79,6 +82,8 @@ public class SkillHandler {
         }
 
         PlayerSkillData.setCooldown(player, 2, AovSkillConfig.CONFIG.skill2Cooldown.get());
+        com.abel.aov.shop.PassiveHandler.onSkillUsed(player);
+        com.abel.aov.shop.PassiveHandler.applyIcyCloak(player);
     }
 
     // ── Skill 3 ──────────────────────────────────────────────────────────────
@@ -141,6 +146,8 @@ public class SkillHandler {
         });
 
         PlayerSkillData.setCooldown(player, 3, AovSkillConfig.CONFIG.skill3Cooldown.get());
+        com.abel.aov.shop.PassiveHandler.onSkillUsed(player);
+        com.abel.aov.shop.PassiveHandler.applyIcyCloak(player);
     }
 
     // ── Enhanced Attack ───────────────────────────────────────────────────────

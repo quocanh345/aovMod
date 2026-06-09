@@ -86,6 +86,13 @@ public class AovMod {
                 output.accept(ModShopItems.LOVING_LONGINUS.get());
                 output.accept(ModShopItems.LOST_SHIELD.get());
                 output.accept(ModShopItems.DEMON_SWORD.get());
+                output.accept(ModShopItems.ARMOR_OF_AGONY.get());
+                output.accept(ModShopItems.ICY_CLOAK.get());
+                output.accept(ModShopItems.COMPLEX_SWORD.get());
+                output.accept(ModShopItems.SWORD_SHIELD.get());
+                output.accept(ModShopItems.LEGENDARY_SHIELD.get());
+                output.accept(ModShopItems.MURAMASA_SWORD.get());
+                output.accept(ModShopItems.STORM_TWIN_BLADES.get());
             }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
@@ -243,6 +250,7 @@ public class AovMod {
                             case 1 -> skillSet.useSkill1(player);
                             case 2 -> skillSet.useSkill2(player, packet.isMoving());
                             case 3 -> skillSet.useSkill3(player);
+                            case 99 -> com.abel.aov.shop.PassiveHandler.activateShield(player); // thêm dòng này
                         }
                     });
                 }

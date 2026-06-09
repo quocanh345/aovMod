@@ -50,6 +50,8 @@ public class AovClient {
         modEventBus.addListener(this::onClientSetup);
         NeoForge.EVENT_BUS.addListener(this::onLeftClickBlockEnhanced);
         NeoForge.EVENT_BUS.addListener(this::onLeftClickAttack);
+        NeoForge.EVENT_BUS.addListener(this::onRightClickItem);
+
     }
 
     private void onRegisterBindings(RegisterKeyMappingsEvent event) {
@@ -57,6 +59,7 @@ public class AovClient {
         event.register(ModKeybinds.SKILL_2);
         event.register(ModKeybinds.SKILL_3);
         event.register(ModKeybinds.OPEN_UI);
+        event.register(ModKeybinds.ACTIVE_ITEM);
     }
 
     private void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -142,6 +145,10 @@ public class AovClient {
 
         if (ModKeybinds.OPEN_UI.consumeClick()) {
             Minecraft.getInstance().setScreen(new HeroUIScreen());
+        }
+
+        if (ModKeybinds.ACTIVE_ITEM.consumeClick()) {
+            PacketDistributor.sendToServer(new SkillPacket(99, false)); // dùng skillId 99 cho active item
         }
     }
 
@@ -293,6 +300,20 @@ public class AovClient {
 
         boolean isMoving = mc.player.input.getMoveVector().lengthSquared() > 0;
         PacketDistributor.sendToServer(new AttackPacket(isMoving));
+        event.setCanceled(true);
+    }
+
+    private void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        if (!(mc.player.getMainHandItem().getItem() instanceof com.abel.aov.shop.ShopItem)) return;
+
+        // Gửi packet equip lên server
+        String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(mc.player.getMainHandItem().getItem()).toString();
+        PacketDistributor.sendToServer(
+                new com.abel.aov.network.ShopActionPacket("equip_from_hand", itemId, -1));
+
         event.setCanceled(true);
     }
 }

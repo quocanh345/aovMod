@@ -16,6 +16,7 @@ public class ShopHandler {
             case "buy" -> handleBuy(player, packet.itemId());
             case "sell" -> handleSell(player, packet.slotIndex());
             case "unequip" -> handleUnequip(player, packet.slotIndex());
+            case "equip_from_hand" -> handleEquipFromHand(player, packet.itemId());
         }
     }
 
@@ -110,5 +111,28 @@ public class ShopHandler {
                 }
             }
         }
+    }
+
+    private static void handleEquipFromHand(ServerPlayer player, String itemId) {
+        net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.parse(itemId));
+        if (!(item instanceof ShopItem shopItem)) return;
+
+        // Kiểm tra còn slot trống
+        if (PlayerEquipmentData.usedSlots(player) >= 6) {
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.literal("§cEquipment slots full!"), true);
+            return;
+        }
+
+        // Equip dù có hero hay không — buff chỉ tác dụng khi hero active
+        PlayerEquipmentData.equip(player, new net.minecraft.world.item.ItemStack(item));
+
+        // Xóa item khỏi tay
+        player.getMainHandItem().shrink(1);
+
+        player.displayClientMessage(
+                net.minecraft.network.chat.Component.literal(
+                        "§aEquipped: §e" + shopItem.getDisplayName()), true);
     }
 }

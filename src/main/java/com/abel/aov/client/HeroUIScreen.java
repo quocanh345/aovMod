@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
@@ -15,134 +16,30 @@ import java.util.Map;
 
 public class HeroUIScreen extends Screen {
 
-    private int currentTab = 0;
+    // Thu nhỏ 0.9 so với trước (400x260 * 0.9)
+    private static final int GUI_W = 360;
+    private static final int GUI_H = 234;
+    private static final int TAB_W = 72;
+    private static final int TAB_H = 18;
+    private static final int PAD = 5;
+    private static final int LINE = 13;
     private static final String[] TAB_NAMES = {"Stats", "Hero", "Shop"};
 
-    private int guiLeft, guiTop;
-    private static final int GUI_WIDTH = 420;
-    private static final int GUI_HEIGHT = 280;
-    private static final int TAB_WIDTH = 90;
-    private static final int TAB_HEIGHT = 22;
-    private static final int PADDING = 8;
-    private static final int LINE_HEIGHT = 18;
+    // Shop layout — danh sách chiếm 2/3
+    private static final int LIST_W = (int)(GUI_W * 2.0 / 3);
+    private static final int DESC_W = GUI_W - LIST_W - PAD;
+    private static final int SLOT_SZ = 18;
 
-    // Shop state
+    // Grid icon
+    private static final int ICON_SIZE = 24;
+    private static final int ICON_GAP = 6;
+    private static final int ICONS_PER_ROW = 4;
+
+    private int gx, gy;
+    private int currentTab = 0;
     private ShopItem selectedItem = null;
     private int selectedSlotIndex = -1;
     private boolean selectedFromSlot = false;
-
-    public HeroUIScreen() {
-        super(Component.literal("AoV"));
-    }
-
-    @Override
-    protected void init() {
-        super.init();
-        guiLeft = (width - GUI_WIDTH) / 2;
-        guiTop = (height - GUI_HEIGHT) / 2;
-    }
-
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Main panel
-        graphics.fill(guiLeft, guiTop,
-                guiLeft + GUI_WIDTH, guiTop + GUI_HEIGHT, 0xE0101010);
-        graphics.renderOutline(guiLeft, guiTop,
-                GUI_WIDTH, GUI_HEIGHT, 0xFF666666);
-
-        // Tabs
-        renderTabs(graphics, mouseX, mouseY);
-
-        // Content
-        switch (currentTab) {
-            case 0 -> renderStatsTab(graphics);
-            case 1 -> renderHeroTab(graphics);
-            case 2 -> renderShopTab(graphics, mouseX, mouseY);
-        }
-
-        super.render(graphics, mouseX, mouseY, partialTick);
-    }
-
-    // ── Tabs ──────────────────────────────────────────────────────────────────
-
-    private void renderTabs(GuiGraphics graphics, int mouseX, int mouseY) {
-        for (int i = 0; i < TAB_NAMES.length; i++) {
-            int tabX = guiLeft + i * TAB_WIDTH;
-            int tabY = guiTop - TAB_HEIGHT;
-            boolean selected = currentTab == i;
-            boolean hovered = mouseX >= tabX && mouseX <= tabX + TAB_WIDTH
-                    && mouseY >= tabY && mouseY <= tabY + TAB_HEIGHT;
-
-            int bg = selected ? 0xE0101010 : hovered ? 0xAA333333 : 0xAA1A1A1A;
-            graphics.fill(tabX, tabY, tabX + TAB_WIDTH, tabY + TAB_HEIGHT, bg);
-            graphics.renderOutline(tabX, tabY, TAB_WIDTH, TAB_HEIGHT, 0xFF666666);
-            graphics.drawCenteredString(font, TAB_NAMES[i],
-                    tabX + TAB_WIDTH / 2, tabY + 7,
-                    selected ? 0xFFFFD700 : 0xFFAAAAAA);
-        }
-    }
-
-    // ── Stats Tab ─────────────────────────────────────────────────────────────
-
-    private void renderStatsTab(GuiGraphics graphics) {
-        int x1 = guiLeft + PADDING;
-        int x2 = guiLeft + GUI_WIDTH / 2 + PADDING;
-        int y = guiTop + PADDING;
-
-        // Left column
-        graphics.drawString(font, "§e⚔ Offensive", x1, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Physical Dmg: §a" +
-                String.format("%.0f", HeroUIData.physicalDamage), x1, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Magic Dmg: §9" +
-                String.format("%.0f", HeroUIData.magicDamage), x1, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Crit Rate: §e" +
-                String.format("%.0f%%", HeroUIData.critRate * 100), x1, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Crit Damage: §e" +
-                String.format("%.0f%%", HeroUIData.critDamage * 100), x1, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Lifesteal: §c" +
-                String.format("%.0f%%", HeroUIData.lifesteal * 100), x1, y, 0xFFFFFFFF);
-
-        // Right column
-        y = guiTop + PADDING;
-        graphics.drawString(font, "§b🛡 Defensive", x2, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Armor: §7" +
-                String.format("%.0f", HeroUIData.armor), x2, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Magic Resist: §9" +
-                String.format("%.0f", HeroUIData.magicResist), x2, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7CDR: §a" +
-                String.format("%.0f%%", HeroUIData.cooldownReduction * 100), x2, y, 0xFFFFFFFF);
-        y += LINE_HEIGHT;
-        graphics.drawString(font, "§7Move Speed: §e+" +
-                String.format("%.2f", HeroUIData.movementSpeed), x2, y, 0xFFFFFFFF);
-    }
-
-    // ── Hero Tab ──────────────────────────────────────────────────────────────
-
-    private void renderHeroTab(GuiGraphics graphics) {
-        int cx = guiLeft + GUI_WIDTH / 2;
-        int cy = guiTop + GUI_HEIGHT / 2;
-
-        if (HeroUIData.heroId == null || HeroUIData.heroId.isEmpty()) {
-            graphics.drawCenteredString(font, "§cNo hero active", cx, cy - 8, 0xFFFFFFFF);
-            graphics.drawCenteredString(font,
-                    "§7Wear a full hero set to activate", cx, cy + 8, 0xFFFFFFFF);
-        } else {
-            graphics.drawCenteredString(font,
-                    "§6Hero: §e" + HeroUIData.heroId.toUpperCase(), cx, cy - 8, 0xFFFFFFFF);
-            graphics.drawCenteredString(font,
-                    "§aFull set bonus active", cx, cy + 8, 0xFFFFFFFF);
-        }
-    }
-
-    // ── Shop Tab ──────────────────────────────────────────────────────────────
 
     private static final List<ShopItem> SHOP_ITEMS = List.of(
             ModShopItems.NANH_FENRIR.get(),
@@ -150,261 +47,330 @@ public class HeroUIScreen extends Screen {
             ModShopItems.THE_DEATH_SCYTHE.get(),
             ModShopItems.LOVING_LONGINUS.get(),
             ModShopItems.LOST_SHIELD.get(),
-            ModShopItems.DEMON_SWORD.get()
+            ModShopItems.DEMON_SWORD.get(),
+            ModShopItems.ARMOR_OF_AGONY.get(),
+            ModShopItems.ICY_CLOAK.get(),
+            ModShopItems.COMPLEX_SWORD.get(),
+            ModShopItems.SWORD_SHIELD.get(),
+            ModShopItems.LEGENDARY_SHIELD.get(),
+            ModShopItems.MURAMASA_SWORD.get(),
+            ModShopItems.STORM_TWIN_BLADES.get()
     );
 
-    private static final int LIST_W = 140;
-    private static final int SLOT_SIZE = 22;
-    private static final int DESC_X_OFFSET = LIST_W + 6;
+    public HeroUIScreen() {
+        super(Component.literal("AoV"));
+    }
 
-    private void renderShopTab(GuiGraphics graphics, int mouseX, int mouseY) {
-        int px = guiLeft + 2;
-        int py = guiTop + 2;
-        int listH = GUI_HEIGHT - SLOT_SIZE - 10;
-        int descX = px + DESC_X_OFFSET;
-        int descW = GUI_WIDTH - DESC_X_OFFSET - 4;
+    @Override
+    protected void init() {
+        gx = (width - GUI_W) / 2;
+        gy = (height - GUI_H) / 2;
+    }
 
-        // ── Item list (top left) ──
-        graphics.fill(px, py, px + LIST_W, py + listH, 0x661A1A2E);
-        graphics.renderOutline(px, py, LIST_W, listH, 0xFF444466);
-        graphics.drawString(font, "§6Items", px + 4, py + 4, 0xFFFFFFFF);
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        this.renderBackground(g, mx, my, pt);
 
-        int iy = py + 16;
-        for (ShopItem item : SHOP_ITEMS) {
+        g.fill(gx, gy, gx + GUI_W, gy + GUI_H, 0xFF1A1A1A);
+        g.renderOutline(gx, gy, GUI_W, GUI_H, 0xFF888888);
+
+        renderTabs(g, mx, my);
+
+        switch (currentTab) {
+            case 0 -> renderStats(g);
+            case 1 -> renderHero(g);
+            case 2 -> renderShopTab(g, mx, my);
+        }
+    }
+
+    // ── Tabs ──────────────────────────────────────────────────────────────────
+
+    private void renderTabs(GuiGraphics g, int mx, int my) {
+        for (int i = 0; i < TAB_NAMES.length; i++) {
+            int tx = gx + i * TAB_W;
+            int ty = gy - TAB_H;
+            boolean sel = currentTab == i;
+            boolean hov = mx >= tx && mx <= tx + TAB_W && my >= ty && my <= ty + TAB_H;
+
+            g.fill(tx, ty, tx + TAB_W, ty + TAB_H,
+                    sel ? 0xFF2A2A2A : hov ? 0xFF252525 : 0xFF1F1F1F);
+            g.renderOutline(tx, ty, TAB_W, TAB_H, sel ? 0xFF888888 : 0xFF555555);
+            if (sel) g.fill(tx + 1, ty + TAB_H - 2, tx + TAB_W - 1, ty + TAB_H, 0xFFFFD700);
+            g.drawCenteredString(font, TAB_NAMES[i], tx + TAB_W / 2, ty + 5,
+                    sel ? 0xFFFFD700 : hov ? 0xFFCCCCCC : 0xFF888888);
+        }
+    }
+
+    // ── Stats Tab ─────────────────────────────────────────────────────────────
+
+    private void renderStats(GuiGraphics g) {
+        int x1 = gx + PAD * 2;
+        int x2 = gx + GUI_W / 2 + PAD;
+        int y = gy + PAD * 2;
+
+        g.drawString(font, "§e⚔ Offensive", x1, y, 0xFFFFFFFF); y += LINE;
+        g.drawString(font, "Phys Dmg:  §a" + fmt(HeroUIData.physicalDamage), x1, y, 0xFFCCCCCC); y += LINE;
+        g.drawString(font, "Magic Dmg: §9" + fmt(HeroUIData.magicDamage),    x1, y, 0xFFCCCCCC); y += LINE;
+        g.drawString(font, "Crit Rate: §e" + fmtP(HeroUIData.critRate),      x1, y, 0xFFCCCCCC); y += LINE;
+        g.drawString(font, "Crit Dmg:  §e" + fmtP(HeroUIData.critDamage),    x1, y, 0xFFCCCCCC); y += LINE;
+        g.drawString(font, "Lifesteal: §c" + fmtP(HeroUIData.lifesteal),     x1, y, 0xFFCCCCCC);
+
+        y = gy + PAD * 2;
+        g.drawString(font, "§b🛡 Defensive", x2, y, 0xFFFFFFFF); y += LINE;
+        g.drawString(font, "Armor:     §7" + fmt(HeroUIData.armor),              x2, y, 0xFFCCCCCC); y += LINE;
+        g.drawString(font, "Mag Res:   §9" + fmt(HeroUIData.magicResist),        x2, y, 0xFFCCCCCC); y += LINE;
+        g.drawString(font, "CDR:       §a" + fmtP(HeroUIData.cooldownReduction), x2, y, 0xFFCCCCCC); y += LINE;
+        g.drawString(font, "Mov Spd:   §e+" + String.format("%.2f", HeroUIData.movementSpeed), x2, y, 0xFFCCCCCC);
+    }
+
+    // ── Hero Tab ──────────────────────────────────────────────────────────────
+
+    private void renderHero(GuiGraphics g) {
+        int cx = gx + GUI_W / 2;
+        int cy = gy + GUI_H / 2;
+        if (HeroUIData.heroId == null || HeroUIData.heroId.isEmpty()) {
+            g.drawCenteredString(font, "§cNo hero active", cx, cy - 8, 0xFFFFFFFF);
+            g.drawCenteredString(font, "§7Wear a full hero set to activate", cx, cy + 8, 0xFFAAAAAA);
+        } else {
+            g.drawCenteredString(font, "§6Hero: §e" + HeroUIData.heroId.toUpperCase(), cx, cy - 8, 0xFFFFFFFF);
+            g.drawCenteredString(font, "§aFull set active", cx, cy + 8, 0xFFFFFFFF);
+        }
+    }
+
+    // ── Shop Tab ──────────────────────────────────────────────────────────────
+
+    private void renderShopTab(GuiGraphics g, int mx, int my) {
+        int listH = GUI_H - SLOT_SZ - 14;
+        int descX = gx + LIST_W + PAD;
+
+        // List panel (2/3 chiều rộng)
+        g.fill(gx + PAD, gy + PAD, gx + LIST_W, gy + listH, 0xFF111122);
+        g.renderOutline(gx + PAD, gy + PAD, LIST_W - PAD, listH - PAD, 0xFF444466);
+        g.drawString(font, "§6Items", gx + PAD * 2, gy + PAD + 3, 0xFFFFFFFF);
+
+        // Grid icon
+        int gridStartX = gx + PAD * 2;
+        int gridStartY = gy + PAD + 16;
+
+        for (int i = 0; i < SHOP_ITEMS.size(); i++) {
+            ShopItem item = SHOP_ITEMS.get(i);
+            int col = i % ICONS_PER_ROW;
+            int row = i / ICONS_PER_ROW;
+            int ix = gridStartX + col * (ICON_SIZE + ICON_GAP);
+            int iy = gridStartY + row * (ICON_SIZE + ICON_GAP);
+
             boolean sel = selectedItem == item && !selectedFromSlot;
-            boolean hov = mouseX >= px + 2 && mouseX <= px + LIST_W - 2
-                    && mouseY >= iy && mouseY <= iy + LINE_HEIGHT;
-            if (sel) graphics.fill(px + 2, iy, px + LIST_W - 2, iy + LINE_HEIGHT, 0x88224422);
-            else if (hov) graphics.fill(px + 2, iy, px + LIST_W - 2, iy + LINE_HEIGHT, 0x44FFFFFF);
-            graphics.drawString(font, "§f" + item.getDisplayName(),
-                    px + 6, iy + 4, 0xFFFFFFFF);
-            iy += LINE_HEIGHT;
+            boolean hov = mx >= ix - 2 && mx <= ix + ICON_SIZE + 2
+                    && my >= iy - 2 && my <= iy + ICON_SIZE + 2;
+
+            // Highlight
+            if (sel)
+                g.fill(ix - 2, iy - 2, ix + ICON_SIZE + 2, iy + ICON_SIZE + 2, 0xFF334433);
+            else if (hov)
+                g.fill(ix - 2, iy - 2, ix + ICON_SIZE + 2, iy + ICON_SIZE + 2, 0xFF2A2A2A);
+
+            // Border slot
+            g.renderOutline(ix - 2, iy - 2, ICON_SIZE + 4, ICON_SIZE + 4,
+                    sel ? 0xFF88CC88 : 0xFF555555);
+
+            // Render icon item
+            g.renderItem(new ItemStack(item), ix + (ICON_SIZE - 16) / 2, iy + (ICON_SIZE - 16) / 2);
         }
 
-        // ── Equipment slots (bottom left) ──
-        int slotY = py + listH + 2;
-        graphics.fill(px, slotY, px + LIST_W, py + GUI_HEIGHT - 4, 0x661A2E1A);
-        graphics.renderOutline(px, slotY, LIST_W, GUI_HEIGHT - listH - 6, 0xFF446644);
-        graphics.drawString(font, "§bSlots", px + 4, slotY + 3, 0xFFFFFFFF);
+        // Slot panel
+        int slotPanelY = gy + listH + 2;
+        int slotPanelH = GUI_H - listH - PAD * 2 - 2;
+        g.fill(gx + PAD, slotPanelY, gx + LIST_W, slotPanelY + slotPanelH, 0xFF112211);
+        g.renderOutline(gx + PAD, slotPanelY, LIST_W - PAD, slotPanelH, 0xFF446644);
+        g.drawString(font, "§bSlots", gx + PAD * 2, slotPanelY + 3, 0xFFFFFFFF);
 
-        int slotStartX = px + 4;
-        int slotStartY = slotY + 16;
+        int slotY = slotPanelY + 14;
         for (int i = 0; i < 6; i++) {
-            int sx = slotStartX + i * (SLOT_SIZE + 3);
+            int sx = gx + PAD + 2 + i * (SLOT_SZ + 4);
             boolean slotSel = selectedFromSlot && selectedSlotIndex == i;
-            graphics.fill(sx, slotStartY, sx + SLOT_SIZE, slotStartY + SLOT_SIZE, 0x44000000);
-            graphics.renderOutline(sx, slotStartY, SLOT_SIZE, SLOT_SIZE,
-                    slotSel ? 0xFFFFD700 : 0xFF666666);
-            graphics.drawCenteredString(font, String.valueOf(i + 1),
-                    sx + SLOT_SIZE / 2, slotStartY + 7, 0xFF888888);
+            boolean slotHov = mx >= sx && mx <= sx + SLOT_SZ
+                    && my >= slotY && my <= slotY + SLOT_SZ;
+            g.fill(sx, slotY, sx + SLOT_SZ, slotY + SLOT_SZ, 0xFF0A0A0A);
+            g.renderOutline(sx, slotY, SLOT_SZ, SLOT_SZ,
+                    slotSel ? 0xFFFFD700 : slotHov ? 0xFFAAAAAA : 0xFF555555);
+            g.drawCenteredString(font, String.valueOf(i + 1),
+                    sx + SLOT_SZ / 2, slotY + 5, 0xFF666666);
         }
 
-        // ── Description panel (right) ──
-        graphics.fill(descX, py, descX + descW, py + GUI_HEIGHT - 4, 0x661A1A1A);
-        graphics.renderOutline(descX, py, descW, GUI_HEIGHT - 6, 0xFF444444);
+        // Description panel (1/3 còn lại, chữ nhỏ)
+        g.fill(descX, gy + PAD, descX + DESC_W, gy + GUI_H - PAD, 0xFF111111);
+        g.renderOutline(descX, gy + PAD, DESC_W, GUI_H - PAD * 2, 0xFF444444);
 
         if (selectedItem == null) {
-            graphics.drawCenteredString(font, "§7Select an item",
-                    descX + descW / 2, py + GUI_HEIGHT / 2 - 4, 0xFFAAAAAA);
+            g.drawCenteredString(font, "§7Select",
+                    descX + DESC_W / 2, gy + GUI_H / 2 - 4, 0xFF888888);
             return;
         }
 
-        int dy = py + 6;
+        int dy = gy + PAD + 4;
 
         // Tên item
-        graphics.drawCenteredString(font,
-                "§e" + selectedItem.getDisplayName(),
-                descX + descW / 2, dy, 0xFFFFFFFF);
-        dy += LINE_HEIGHT;
+        // Wrap tên nếu dài
+        g.drawWordWrap(font,
+                Component.literal("§e" + selectedItem.getDisplayName()),
+                descX + 3, dy, DESC_W - 6, 0xFFFFFFFF);
+        dy += LINE + 2;
 
-        // Mô tả
-        graphics.drawWordWrap(font,
+        // Mô tả ngắn
+        g.drawWordWrap(font,
                 Component.literal("§7" + selectedItem.getItemDescription()),
-                descX + 4, dy, descW - 8, 0xFFAAAAAA);
-        dy += LINE_HEIGHT * 2;
+                descX + 3, dy, DESC_W - 6, 0xFF999999);
+        dy += LINE * 2;
 
-        // Stats
-        graphics.drawString(font, "§aStats:", descX + 4, dy, 0xFFFFFFFF);
-        dy += LINE_HEIGHT;
-        StatModifier mod = selectedItem.getStatModifier();
-        if (mod.physicalDamage > 0) {
-            graphics.drawString(font,
-                    "§7+Physical Dmg: §a" + (int)mod.physicalDamage,
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.magicDamage > 0) {
-            graphics.drawString(font,
-                    "§7+Magic Dmg: §9" + (int)mod.magicDamage,
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.armor > 0) {
-            graphics.drawString(font,
-                    "§7+Armor: §7" + (int)mod.armor,
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.magicResist > 0) {
-            graphics.drawString(font,
-                    "§7+Magic Resist: §9" + (int)mod.magicResist,
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.critRate > 0) {
-            graphics.drawString(font,
-                    "§7+Crit Rate: §e" + (int)(mod.critRate*100) + "%",
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.critDamage > 0) {
-            graphics.drawString(font,
-                    "§7+Crit Dmg: §e" + (int)(mod.critDamage*100) + "%",
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.lifesteal > 0) {
-            graphics.drawString(font,
-                    "§7+Lifesteal: §c" + (int)(mod.lifesteal*100) + "%",
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.cooldownReduction > 0) {
-            graphics.drawString(font,
-                    "§7+CDR: §a" + (int)(mod.cooldownReduction*100) + "%",
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.maxHPBonus > 0) {
-            graphics.drawString(font,
-                    "§7+Max HP: §c+" + (int)mod.maxHPBonus,
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
-        if (mod.attackSpeedBonus > 0) {
-            graphics.drawString(font,
-                    "§7+Atk Speed: §a+" + (int)(mod.attackSpeedBonus*100) + "%",
-                    descX + 6, dy, 0xFFFFFFFF); dy += LINE_HEIGHT;
-        }
+        // Stats nhỏ
+        StatModifier m = selectedItem.getStatModifier();
+        if (m.physicalDamage > 0)    { g.drawString(font, "§a+" +(int)m.physicalDamage+" Phys",   descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.magicDamage > 0)       { g.drawString(font, "§9+" +(int)m.magicDamage+" Magic",     descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.armor > 0)             { g.drawString(font, "§7+" +(int)m.armor+" Armor",           descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.magicResist > 0)       { g.drawString(font, "§9+" +(int)m.magicResist+" MR",        descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.critRate > 0)          { g.drawString(font, "§e+"+fmtP(m.critRate)+" Crit",         descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.critDamage > 0)        { g.drawString(font, "§e+"+fmtP(m.critDamage)+" CDmg",       descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.lifesteal > 0)         { g.drawString(font, "§c+"+fmtP(m.lifesteal)+" LS",          descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.cooldownReduction > 0) { g.drawString(font, "§a+"+fmtP(m.cooldownReduction)+" CDR", descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.maxHPBonus > 0)        { g.drawString(font, "§c+"+  (int)m.maxHPBonus+" HP",        descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
+        if (m.attackSpeedBonus > 0)  { g.drawString(font, "§a+"+fmtP(m.attackSpeedBonus)+" AS",   descX+3, dy, 0xFFCCCCCC); dy+=LINE; }
 
-        dy += 4;
-
+        dy += 3;
         // Cost
-        graphics.drawString(font, "§6Cost:", descX + 4, dy, 0xFFFFFFFF);
-        dy += LINE_HEIGHT;
-        for (Map.Entry<net.minecraft.world.item.Item, Integer> entry :
-                selectedItem.getCost().entrySet()) {
-            graphics.drawString(font,
-                    "§f" + entry.getValue() + "x §7" +
-                            BuiltInRegistries.ITEM.getKey(entry.getKey()).getPath()
-                                    .replace("_", " "),
-                    descX + 6, dy, 0xFFFFFFFF);
-            dy += LINE_HEIGHT;
+        g.drawString(font, "§6Cost:", descX + 3, dy, 0xFFFFFFFF); dy += LINE;
+        for (Map.Entry<net.minecraft.world.item.Item, Integer> e : selectedItem.getCost().entrySet()) {
+            g.drawString(font,
+                    "§f" + e.getValue() + "x §7" +
+                            BuiltInRegistries.ITEM.getKey(e.getKey()).getPath().replace("_", " "),
+                    descX + 3, dy, 0xFFCCCCCC);
+            dy += LINE;
         }
-        graphics.drawString(font,
-                "§d" + selectedItem.getExpCost() + " exp levels",
-                descX + 6, dy, 0xFFFFFFFF);
-        dy += LINE_HEIGHT + 4;
+        g.drawString(font, "§d" + selectedItem.getExpCost() + "lvl",
+                descX + 3, dy, 0xFFCCCCCC);
+        dy += LINE + 4;
 
         // Buttons
-        int btnW = (descW - 10) / 2;
+        int btnW = DESC_W - 6;
         if (!selectedFromSlot) {
-            // Buy button
-            graphics.fill(descX + 4, dy, descX + descW - 4, dy + 16, 0xFF1A5C1A);
-            graphics.renderOutline(descX + 4, dy, descW - 8, 16, 0xFF44AA44);
-            graphics.drawCenteredString(font, "§aBuy",
-                    descX + descW / 2, dy + 4, 0xFFFFFFFF);
+            boolean hovBuy = mx >= descX + 3 && mx <= descX + 3 + btnW
+                    && my >= dy && my <= dy + 12;
+            g.fill(descX + 3, dy, descX + 3 + btnW, dy + 12,
+                    hovBuy ? 0xFF226622 : 0xFF164416);
+            g.renderOutline(descX + 3, dy, btnW, 12, 0xFF44AA44);
+            g.drawCenteredString(font, "§aBuy", descX + 3 + btnW / 2, dy + 2, 0xFFFFFFFF);
         } else {
-            // Sell button
-            graphics.fill(descX + 4, dy, descX + btnW + 4, dy + 16, 0xFF5C1A1A);
-            graphics.renderOutline(descX + 4, dy, btnW, 16, 0xFFAA4444);
-            graphics.drawCenteredString(font, "§cSell",
-                    descX + btnW / 2 + 4, dy + 4, 0xFFFFFFFF);
-            // Unequip button
-            graphics.fill(descX + btnW + 6, dy, descX + descW - 4, dy + 16, 0xFF3A3A3A);
-            graphics.renderOutline(descX + btnW + 6, dy, btnW - 2, 16, 0xFF666666);
-            graphics.drawCenteredString(font, "§7Unequip",
-                    descX + btnW + 6 + (btnW - 2) / 2, dy + 4, 0xFFFFFFFF);
+            int half = (btnW - 2) / 2;
+            boolean hovSell = mx >= descX + 3 && mx <= descX + 3 + half
+                    && my >= dy && my <= dy + 12;
+            g.fill(descX + 3, dy, descX + 3 + half, dy + 12,
+                    hovSell ? 0xFF662222 : 0xFF441414);
+            g.renderOutline(descX + 3, dy, half, 12, 0xFFAA4444);
+            g.drawCenteredString(font, "§cSell", descX + 3 + half / 2, dy + 2, 0xFFFFFFFF);
+
+            boolean hovUneq = mx >= descX + 3 + half + 2 && mx <= descX + 3 + btnW
+                    && my >= dy && my <= dy + 12;
+            g.fill(descX + 3 + half + 2, dy, descX + 3 + btnW, dy + 12,
+                    hovUneq ? 0xFF444444 : 0xFF2A2A2A);
+            g.renderOutline(descX + 3 + half + 2, dy, half, 12, 0xFF666666);
+            g.drawCenteredString(font, "§7Uneq",
+                    descX + 3 + half + 2 + half / 2, dy + 2, 0xFFFFFFFF);
         }
     }
 
     // ── Mouse Click ───────────────────────────────────────────────────────────
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // Tab clicks
+    public boolean mouseClicked(double mx, double my, int button) {
         for (int i = 0; i < TAB_NAMES.length; i++) {
-            int tabX = guiLeft + i * TAB_WIDTH;
-            int tabY = guiTop - TAB_HEIGHT;
-            if (mouseX >= tabX && mouseX <= tabX + TAB_WIDTH
-                    && mouseY >= tabY && mouseY <= tabY + TAB_HEIGHT) {
+            int tx = gx + i * TAB_W;
+            int ty = gy - TAB_H;
+            if (mx >= tx && mx <= tx + TAB_W && my >= ty && my <= ty + TAB_H) {
                 currentTab = i;
                 return true;
             }
         }
 
-        if (currentTab == 2) return handleShopClick(mouseX, mouseY);
-        return super.mouseClicked(mouseX, mouseY, button);
+        if (currentTab == 2) {
+            int listH = GUI_H - SLOT_SZ - 14;
+            int descX = gx + LIST_W + PAD;
+
+            // Click grid icon
+            int gridStartX = gx + PAD * 2;
+            int gridStartY = gy + PAD + 16;
+            for (int i = 0; i < SHOP_ITEMS.size(); i++) {
+                int col = i % ICONS_PER_ROW;
+                int row = i / ICONS_PER_ROW;
+                int ix = gridStartX + col * (ICON_SIZE + ICON_GAP);
+                int iy = gridStartY + row * (ICON_SIZE + ICON_GAP);
+                if (mx >= ix - 2 && mx <= ix + ICON_SIZE + 2
+                        && my >= iy - 2 && my <= iy + ICON_SIZE + 2) {
+                    selectedItem = SHOP_ITEMS.get(i);
+                    selectedFromSlot = false;
+                    selectedSlotIndex = -1;
+                    return true;
+                }
+            }
+
+            // Click slots
+            int slotY = gy + listH + 16;
+            for (int i = 0; i < 6; i++) {
+                int sx = gx + PAD + 2 + i * (SLOT_SZ + 4);
+                if (mx >= sx && mx <= sx + SLOT_SZ && my >= slotY && my <= slotY + SLOT_SZ) {
+                    selectedSlotIndex = i;
+                    selectedFromSlot = true;
+                    return true;
+                }
+            }
+
+            // Click buttons
+            if (selectedItem != null) {
+                int dy = gy + PAD + 4 + LINE + 2 + LINE * 2;
+                StatModifier m = selectedItem.getStatModifier();
+                if (m.physicalDamage > 0)    dy += LINE;
+                if (m.magicDamage > 0)       dy += LINE;
+                if (m.armor > 0)             dy += LINE;
+                if (m.magicResist > 0)       dy += LINE;
+                if (m.critRate > 0)          dy += LINE;
+                if (m.critDamage > 0)        dy += LINE;
+                if (m.lifesteal > 0)         dy += LINE;
+                if (m.cooldownReduction > 0) dy += LINE;
+                if (m.maxHPBonus > 0)        dy += LINE;
+                if (m.attackSpeedBonus > 0)  dy += LINE;
+                dy += 3 + LINE + selectedItem.getCost().size() * LINE + LINE + LINE + 4;
+
+                int btnW = DESC_W - 6;
+                int half = (btnW - 2) / 2;
+
+                if (!selectedFromSlot) {
+                    if (mx >= descX + 3 && mx <= descX + 3 + btnW
+                            && my >= dy && my <= dy + 12) {
+                        String itemId = BuiltInRegistries.ITEM.getKey(selectedItem).toString();
+                        PacketDistributor.sendToServer(
+                                new ShopActionPacket("buy", itemId, -1));
+                        return true;
+                    }
+                } else {
+                    if (mx >= descX + 3 && mx <= descX + 3 + half
+                            && my >= dy && my <= dy + 12) {
+                        PacketDistributor.sendToServer(
+                                new ShopActionPacket("sell", "", selectedSlotIndex));
+                        return true;
+                    }
+                    if (mx >= descX + 3 + half + 2 && mx <= descX + 3 + btnW
+                            && my >= dy && my <= dy + 12) {
+                        PacketDistributor.sendToServer(
+                                new ShopActionPacket("unequip", "", selectedSlotIndex));
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return super.mouseClicked(mx, my, button);
     }
 
-    private boolean handleShopClick(double mouseX, double mouseY) {
-        int px = guiLeft + 2;
-        int py = guiTop + 2;
-        int listH = GUI_HEIGHT - SLOT_SIZE - 10;
-        int descX = px + DESC_X_OFFSET;
-        int descW = GUI_WIDTH - DESC_X_OFFSET - 4;
-
-        // Click item list
-        int iy = py + 16;
-        for (ShopItem item : SHOP_ITEMS) {
-            if (mouseX >= px + 2 && mouseX <= px + LIST_W - 2
-                    && mouseY >= iy && mouseY <= iy + LINE_HEIGHT) {
-                selectedItem = item;
-                selectedFromSlot = false;
-                selectedSlotIndex = -1;
-                return true;
-            }
-            iy += LINE_HEIGHT;
-        }
-
-        // Click slot
-        int slotStartX = px + 4;
-        int slotStartY = py + listH + 18;
-        for (int i = 0; i < 6; i++) {
-            int sx = slotStartX + i * (SLOT_SIZE + 3);
-            if (mouseX >= sx && mouseX <= sx + SLOT_SIZE
-                    && mouseY >= slotStartY && mouseY <= slotStartY + SLOT_SIZE) {
-                selectedSlotIndex = i;
-                selectedFromSlot = true;
-                return true;
-            }
-        }
-
-        // Click buttons
-        if (selectedItem != null) {
-            int dy = py + GUI_HEIGHT - 24;
-            int btnW = (descW - 10) / 2;
-
-            if (!selectedFromSlot) {
-                // Buy
-                if (mouseX >= descX + 4 && mouseX <= descX + descW - 4
-                        && mouseY >= dy && mouseY <= dy + 16) {
-                    String itemId = BuiltInRegistries.ITEM
-                            .getKey(selectedItem).toString();
-                    PacketDistributor.sendToServer(
-                            new ShopActionPacket("buy", itemId, -1));
-                    return true;
-                }
-            } else {
-                // Sell
-                if (mouseX >= descX + 4 && mouseX <= descX + btnW + 4
-                        && mouseY >= dy && mouseY <= dy + 16) {
-                    PacketDistributor.sendToServer(
-                            new ShopActionPacket("sell", "", selectedSlotIndex));
-                    return true;
-                }
-                // Unequip
-                if (mouseX >= descX + btnW + 6 && mouseX <= descX + descW - 4
-                        && mouseY >= dy && mouseY <= dy + 16) {
-                    PacketDistributor.sendToServer(
-                            new ShopActionPacket("unequip", "", selectedSlotIndex));
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
+    private static String fmt(double v)  { return String.format("%.0f", v); }
+    private static String fmtP(double v) { return String.format("%.0f%%", v * 100); }
 
     @Override
     public boolean isPauseScreen() { return false; }
