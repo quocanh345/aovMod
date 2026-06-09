@@ -23,10 +23,10 @@ public class FlorentinoArmorMaterial {
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> FLORENTINO =
             ARMOR_MATERIALS.register("florentino", () -> new ArmorMaterial(
                     new EnumMap<>(Map.of(
-                            ArmorItem.Type.HELMET, 6,
-                            ArmorItem.Type.CHESTPLATE, 16,
-                            ArmorItem.Type.LEGGINGS, 12,
-                            ArmorItem.Type.BOOTS, 6
+                            ArmorItem.Type.HELMET,     3,  // 6 → 3
+                            ArmorItem.Type.CHESTPLATE, 8,  // 16 → 8
+                            ArmorItem.Type.LEGGINGS,   6,  // 12 → 6
+                            ArmorItem.Type.BOOTS,      3   // 6 → 3
                     )),
                     20,                          // enchantability
                     SoundEvents.ARMOR_EQUIP_NETHERITE,

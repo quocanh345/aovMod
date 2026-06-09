@@ -31,6 +31,7 @@ public class PlayerEquipmentData {
             if (slots.get(i).isEmpty()) {
                 slots.set(i, stack.copy());
                 StatCalculator.recalculate(player);
+                syncToClient(player);
                 return true;
             }
         }
@@ -44,6 +45,7 @@ public class PlayerEquipmentData {
         ItemStack removed = slots.get(slotIndex);
         slots.set(slotIndex, ItemStack.EMPTY);
         StatCalculator.recalculate(player);
+        syncToClient(player);
         return removed;
     }
 
@@ -51,5 +53,15 @@ public class PlayerEquipmentData {
     public static int usedSlots(ServerPlayer player) {
         return (int) getSlots(player).stream()
                 .filter(s -> !s.isEmpty()).count();
+    }
+
+    public static void syncToClient(ServerPlayer player) {
+        List<String> ids = getSlots(player).stream()
+                .map(stack -> stack.isEmpty() ? "" :
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                .getKey(stack.getItem()).toString())
+                .toList();
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new com.abel.aov.network.SyncEquipmentPacket(ids));
     }
 }

@@ -193,10 +193,23 @@ public class HeroUIScreen extends Screen {
             g.fill(sx, slotY, sx + SLOT_SZ, slotY + SLOT_SZ, 0xFF0A0A0A);
             g.renderOutline(sx, slotY, SLOT_SZ, SLOT_SZ,
                     slotSel ? 0xFFFFD700 : slotHov ? 0xFFAAAAAA : 0xFF555555);
-            g.drawCenteredString(font, String.valueOf(i + 1),
-                    sx + SLOT_SZ / 2, slotY + 5, 0xFF666666);
-        }
 
+            // Hiện icon nếu có đồ
+            if (i < HeroUIData.equippedItemIds.size()) {
+                String itemId = HeroUIData.equippedItemIds.get(i);
+                if (!itemId.isEmpty()) {
+                    net.minecraft.world.item.Item item =
+                            net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                                    net.minecraft.resources.ResourceLocation.parse(itemId));
+                    g.renderItem(new net.minecraft.world.item.ItemStack(item),
+                            sx + (SLOT_SZ - 16) / 2, slotY + (SLOT_SZ - 16) / 2);
+                } else {
+                    // Slot trống — hiện số
+                    g.drawCenteredString(font, String.valueOf(i + 1),
+                            sx + SLOT_SZ / 2, slotY + 5, 0xFF444444);
+                }
+            }
+        }
         // Description panel (1/3 còn lại, chữ nhỏ)
         g.fill(descX, gy + PAD, descX + DESC_W, gy + GUI_H - PAD, 0xFF111111);
         g.renderOutline(descX, gy + PAD, DESC_W, GUI_H - PAD * 2, 0xFF444444);

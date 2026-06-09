@@ -286,5 +286,14 @@ public class AovMod {
                     });
                 }
         );
+        registrar.playToClient(
+                com.abel.aov.network.SyncEquipmentPacket.TYPE,
+                com.abel.aov.network.SyncEquipmentPacket.STREAM_CODEC,
+                (packet, context) -> {
+                    context.enqueueWork(() -> {
+                        com.abel.aov.client.HeroUIData.equippedItemIds = packet.itemIds();
+                    });
+                }
+        );
     }
 }

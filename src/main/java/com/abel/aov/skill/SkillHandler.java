@@ -69,10 +69,15 @@ public class SkillHandler {
 
                 // Dash nếu đang giữ phím
                 if (isMoving) {
+                    // Tắt collision với entity trong lúc dash
+                    player.noPhysics = true;
                     Vec3 look = player.getLookAngle().normalize()
                             .scale(AovSkillConfig.CONFIG.skill2DashDistance.get());
                     player.setDeltaMovement(look.x, 0.1, look.z);
                     player.hurtMarked = true;
+
+                    // Bật lại sau 10 ticks
+                    DelayedTaskQueue.schedule(10, () -> player.noPhysics = false);
                 }
 
                 // Giảm CD skill 1

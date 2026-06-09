@@ -1,5 +1,7 @@
 package com.abel.aov.client;
 
+import java.util.List;
+
 public class HeroUIData {
     public static double physicalDamage = 0;
     public static double magicDamage = 0;
@@ -11,4 +13,5 @@ public class HeroUIData {
     public static double cooldownReduction = 0;
     public static double movementSpeed = 0;
     public static String heroId = "";
+    public static List<String> equippedItemIds = new java.util.ArrayList<>();
 }
