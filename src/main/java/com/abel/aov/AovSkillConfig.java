@@ -58,6 +58,18 @@ public class AovSkillConfig {
     // ── Lock target ──────────────────────────────────
     public final ModConfigSpec.DoubleValue lockTargetRange;
 
+    // ── Murad sword ──────────────────────────────────
+    public final ModConfigSpec.DoubleValue muradSwordDamageBonus;
+    public final ModConfigSpec.DoubleValue muradSwordAttackSpeed;
+    public final ModConfigSpec.DoubleValue muradSwordRange;
+
+    // ── Murad skill 1 ────────────────────────────────
+    public final ModConfigSpec.IntValue muradCooldownTicks;
+    public final ModConfigSpec.DoubleValue muradDashDistance;
+    public final ModConfigSpec.DoubleValue muradSkillDamage;
+    public final ModConfigSpec.IntValue muradStunTicks;
+    public final ModConfigSpec.IntValue muradWindowTicks;
+
     // ── Armor attributes ─────────────────────────────
     public final ModConfigSpec.IntValue helmetDefense;
     public final ModConfigSpec.IntValue chestplateDefense;
@@ -151,6 +163,36 @@ public class AovSkillConfig {
         lockTargetRange = builder
                 .comment("Max range to lock a target in blocks")
                 .defineInRange("range", 10.0, 1.0, 100.0);
+        builder.pop();
+
+        builder.push("murad_sword");
+        muradSwordDamageBonus = builder
+                .comment("Murad sword damage bonus (base 1 + 9 = 10 total)")
+                .defineInRange("damage_bonus", 9.0, 0.0, 100.0);
+        muradSwordAttackSpeed = builder
+                .comment("Murad sword attack speed modifier (base 4.0 + this value)")
+                .defineInRange("attack_speed", -2.4, -4.0, 4.0);
+        muradSwordRange = builder
+                .comment("Murad sword range modifier")
+                .defineInRange("normal_attack_range", -1.0, -3.0, 10.0);
+        builder.pop();
+
+        builder.push("murad_skill_1");
+        muradCooldownTicks = builder
+                .comment("Cooldown sau khi hoàn thành 3 lần hoặc hết window (140 = 7 giây)")
+                .defineInRange("cooldown_ticks", 140, 1, 2400);
+        muradDashDistance = builder
+                .comment("Khoảng cách lướt mỗi lần (blocks)")
+                .defineInRange("dash_distance", 5.0, 1.0, 20.0);
+        muradSkillDamage = builder
+                .comment("Damage gây ra cho mob trên đường lướt")
+                .defineInRange("damage", 12.0, 0.0, 100.0);
+        muradStunTicks = builder
+                .comment("Thời gian choáng mob bị trúng (20 = 1 giây)")
+                .defineInRange("stun_ticks", 20, 0, 200);
+        muradWindowTicks = builder
+                .comment("Window giữa các lần kích hoạt (100 = 5 giây)")
+                .defineInRange("window_ticks", 100, 1, 600);
         builder.pop();
 
         builder.push("skill_3");

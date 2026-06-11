@@ -5,6 +5,7 @@ import com.abel.aov.entity.ModEntities;
 import com.abel.aov.event.AovEventHandler;
 import com.abel.aov.hero.HeroRegistry;
 import com.abel.aov.item.armor.FlorentinoArmorMaterial;
+import com.abel.aov.item.armor.MuradArmorMaterial;
 import com.abel.aov.shop.ModShopItems;
 import com.abel.aov.shop.ShopHandler;
 import com.abel.aov.skill.PlayerSkillData;
@@ -79,7 +80,12 @@ public class AovMod {
                 output.accept(ModItems.FLORENTINO_HELMET.get());
                 output.accept(ModItems.FLORENTINO_CHESTPLATE.get());
                 output.accept(ModItems.FLORENTINO_LEGGINGS.get());
-                output.accept(ModItems.FLORENTINO_BOOTS.get());// Add the example item to the tab. For your own tabs, this method is preferred over the event
+                output.accept(ModItems.FLORENTINO_BOOTS.get());
+                output.accept(ModItems.MURAD_SWORD.get());
+                output.accept(ModItems.MURAD_HELMET.get());
+                output.accept(ModItems.MURAD_CHESTPLATE.get());
+                output.accept(ModItems.MURAD_LEGGINGS.get());
+                output.accept(ModItems.MURAD_BOOTS.get());// Add the example item to the tab. For your own tabs, this method is preferred over the event
                 output.accept(ModShopItems.NANH_FENRIR.get());
                 output.accept(ModShopItems.GOD_SWORD.get());
                 output.accept(ModShopItems.THE_DEATH_SCYTHE.get());
@@ -126,6 +132,7 @@ public class AovMod {
         ModEntities.ENTITY_TYPES.register(modEventBus);
         AovEventHandler.register();
         FlorentinoArmorMaterial.ARMOR_MATERIALS.register(modEventBus);
+        MuradArmorMaterial.ARMOR_MATERIALS.register(modEventBus);
         ModSounds.SOUNDS.register(modEventBus);
         HeroRegistry.registerAll();
         SkillSetRegistry.registerAll();

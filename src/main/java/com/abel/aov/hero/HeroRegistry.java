@@ -29,7 +29,18 @@ public class HeroRegistry {
                 ResourceLocation.fromNamespaceAndPath("aov", "florentino_boots")
         ));
 
-        // Thêm hero khác ở đây sau này
+        register(new HeroData(
+                "murad",
+                "Murad",
+                new StatModifier()
+                        .physicalDamage(30)
+                        .armor(10),
+                ResourceLocation.fromNamespaceAndPath("aov", "murad_sword"),
+                ResourceLocation.fromNamespaceAndPath("aov", "murad_helmet"),
+                ResourceLocation.fromNamespaceAndPath("aov", "murad_chestplate"),
+                ResourceLocation.fromNamespaceAndPath("aov", "murad_leggings"),
+                ResourceLocation.fromNamespaceAndPath("aov", "murad_boots")
+        ));
     }
 
     public static void register(HeroData hero) {

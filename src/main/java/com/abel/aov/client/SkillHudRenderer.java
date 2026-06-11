@@ -2,6 +2,7 @@ package com.abel.aov.client;
 
 import com.abel.aov.AovSkillConfig;
 import com.abel.aov.item.FlorentinoSwordItem;
+import com.abel.aov.item.MuradSwordItem;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,7 +29,8 @@ public class SkillHudRenderer {
         if (mc.player == null) return;
 
         // Chỉ hiện khi cầm AoV sword
-        if (!(mc.player.getMainHandItem().getItem() instanceof FlorentinoSwordItem)) return;
+        var heldItem = mc.player.getMainHandItem().getItem();
+        if (!(heldItem instanceof FlorentinoSwordItem) && !(heldItem instanceof MuradSwordItem)) return;
 
         GuiGraphics graphics = event.getGuiGraphics();
         int screenWidth = mc.getWindow().getGuiScaledWidth();

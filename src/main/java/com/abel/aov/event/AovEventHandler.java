@@ -5,6 +5,7 @@ import com.abel.aov.damage.DamageCalculator;
 import com.abel.aov.damage.DamageType;
 import com.abel.aov.hero.HeroSystem;
 import com.abel.aov.item.FlorentinoSwordItem;
+import com.abel.aov.item.MuradSwordItem;
 import com.abel.aov.shop.PassiveHandler;
 import com.abel.aov.skill.*;
 import com.abel.aov.stat.HeroStats;
@@ -27,6 +28,7 @@ public class AovEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         PlayerSkillData.tickCooldowns(player);
         PlayerSkillData.tickSuperEnhanced(player);
+        MuradSkillData.tick(player);
 
         // Tick passive cooldowns
         PassiveHandler.tick(player);
@@ -41,11 +43,20 @@ public class AovEventHandler {
 
         // Sync skill data về client mỗi 5 ticks
         if (player.tickCount % 5 == 0) {
+            String activeHero = com.abel.aov.hero.HeroSystem.getActiveHero(player);
+            int cd1, cd2, cd3;
+            if ("murad".equals(activeHero)) {
+                cd1 = PlayerSkillData.getCooldown(player, 10);
+                cd2 = PlayerSkillData.getCooldown(player, 11);
+                cd3 = PlayerSkillData.getCooldown(player, 12);
+            } else {
+                cd1 = PlayerSkillData.getCooldown(player, 1);
+                cd2 = PlayerSkillData.getCooldown(player, 2);
+                cd3 = PlayerSkillData.getCooldown(player, 3);
+            }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new com.abel.aov.network.SyncSkillDataPacket(
-                            PlayerSkillData.getCooldown(player, 1),
-                            PlayerSkillData.getCooldown(player, 2),
-                            PlayerSkillData.getCooldown(player, 3),
+                            cd1, cd2, cd3,
                             PlayerSkillData.getSuperEnhancedTicks(player),
                             com.abel.aov.AovSkillConfig.CONFIG.skill3SuperEnhancedDurationTicks.get(),
                             PlayerSkillData.isEnhanced(player),
@@ -90,14 +101,19 @@ public class AovEventHandler {
             LivingEntity target = event.getEntity();
             if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
             if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) return;
-            if (!(player.getMainHandItem().getItem() instanceof FlorentinoSwordItem)) return;
+
+            var item = player.getMainHandItem().getItem();
+            boolean holdingFlorentino = item instanceof FlorentinoSwordItem;
+            boolean holdingMurad = item instanceof MuradSwordItem;
+            if (!holdingFlorentino && !holdingMurad) return;
 
             // Auto-lock nếu chưa có target
             if (!LockTargetData.hasTarget(player)) {
                 LockTargetData.setTarget(player, target.getUUID());
             }
 
-            if (PlayerSkillData.isEnhanced(player)) {
+            // Florentino enhanced attack override
+            if (holdingFlorentino && PlayerSkillData.isEnhanced(player)) {
                 event.setCanceled(true);
                 SkillHandler.triggerEnhancedAttack(player);
                 return;
@@ -111,6 +127,14 @@ public class AovEventHandler {
             finalDamage = PassiveHandler.applyEmpoweredAttack(player, finalDamage);
             event.setAmount(finalDamage);
             DamageCalculator.applyLifesteal(player, finalDamage);
+
+            // Murad attack animation
+            if (holdingMurad) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                        new com.abel.aov.network.PlayAnimationPacket(
+                                net.minecraft.resources.ResourceLocation
+                                        .fromNamespaceAndPath("aov", "murad_attack")));
+            }
 
         } catch (Exception e) {
             AovMod.LOGGER.error("onAttack error: ", e);
@@ -138,7 +162,8 @@ public class AovEventHandler {
 // Trong onAttack — EMPOWERED ATTACK
 
             // Auto-lock khi bị tấn công
-            if (player.getMainHandItem().getItem() instanceof FlorentinoSwordItem) {
+            var item = player.getMainHandItem().getItem();
+            if (item instanceof FlorentinoSwordItem || item instanceof MuradSwordItem) {
                 if (!LockTargetData.hasTarget(player)) {
                     if (event.getSource().getEntity() instanceof LivingEntity attacker) {
                         LockTargetData.setTarget(player, attacker.getUUID());
@@ -198,7 +223,8 @@ public class AovEventHandler {
                             net.minecraft.server.level.ServerPlayer.class,
                             deadMob.getBoundingBox().inflate(100)
                     ).stream()
-                    .filter(p -> p.getMainHandItem().getItem() instanceof FlorentinoSwordItem)
+                    .filter(p -> p.getMainHandItem().getItem() instanceof FlorentinoSwordItem
+                            || p.getMainHandItem().getItem() instanceof MuradSwordItem)
                     .filter(LockTargetData::hasTarget)
                     .forEach(p -> {
                         LockTargetData.getTargetUUID(p).ifPresent(uuid -> {

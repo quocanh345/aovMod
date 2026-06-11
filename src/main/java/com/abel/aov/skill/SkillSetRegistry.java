@@ -9,7 +9,7 @@ public class SkillSetRegistry {
 
     public static void registerAll() {
         register("florentino", FlorentinoSkillSet.INSTANCE);
-        // Thêm hero khác ở đây
+        register("murad", MuradSkillSet.INSTANCE);
     }
 
     public static void register(String heroId, SkillSet skillSet) {
