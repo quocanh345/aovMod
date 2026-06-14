@@ -8,6 +8,7 @@ import com.abel.aov.item.FlorentinoSwordItem;
 import com.abel.aov.item.MuradSwordItem;
 import com.abel.aov.shop.PassiveHandler;
 import com.abel.aov.skill.*;
+import com.abel.aov.skill.MuradStackData;
 import com.abel.aov.stat.HeroStats;
 import com.abel.aov.stat.StatCalculator;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +30,7 @@ public class AovEventHandler {
         PlayerSkillData.tickCooldowns(player);
         PlayerSkillData.tickSuperEnhanced(player);
         MuradSkillData.tick(player);
+        MuradStackData.tick(player);
 
         // Tick passive cooldowns
         PassiveHandler.tick(player);
@@ -47,20 +49,31 @@ public class AovEventHandler {
             int cd1, cd2, cd3;
             if ("murad".equals(activeHero)) {
                 cd1 = PlayerSkillData.getCooldown(player, 10);
-                cd2 = PlayerSkillData.getCooldown(player, 11);
-                cd3 = PlayerSkillData.getCooldown(player, 12);
+                cd2 = PlayerSkillData.getCooldown(player, 21);
+                cd3 = PlayerSkillData.getCooldown(player, 22);
             } else {
                 cd1 = PlayerSkillData.getCooldown(player, 1);
                 cd2 = PlayerSkillData.getCooldown(player, 2);
                 cd3 = PlayerSkillData.getCooldown(player, 3);
             }
+            boolean isMurad = "murad".equals(activeHero);
+            int muradStacks = isMurad ? MuradStackData.getStacks(player) : 0;
+            boolean muradUnlocked = isMurad && MuradStackData.isSkill3Unlocked(player);
+            int muradWindowTicks = isMurad ? MuradSkillData.getWindowTicks(player) : 0;
+            int muradWindowMax = com.abel.aov.AovSkillConfig.CONFIG.muradWindowTicks.get();
+            int muradUnlockTicks = isMurad ? MuradStackData.getUnlockWindowTicks(player) : 0;
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                     new com.abel.aov.network.SyncSkillDataPacket(
                             cd1, cd2, cd3,
                             PlayerSkillData.getSuperEnhancedTicks(player),
                             com.abel.aov.AovSkillConfig.CONFIG.skill3SuperEnhancedDurationTicks.get(),
                             PlayerSkillData.isEnhanced(player),
-                            PlayerSkillData.isSuperEnhanced(player)
+                            PlayerSkillData.isSuperEnhanced(player),
+                            muradStacks,
+                            muradUnlocked,
+                            muradWindowTicks,
+                            muradWindowMax,
+                            muradUnlockTicks
                     )
             );
         }
@@ -72,6 +85,10 @@ public class AovEventHandler {
                 player.setDeltaMovement(0, 0, 0);
                 player.teleportTo(frozenPos.x, frozenPos.y, frozenPos.z);
             }
+        } else if (MuradSkillData.hasPendingPhase3(player)) {
+            // Freeze just lifted — execute queued skill1 phase3 teleport
+            MuradSkillData.clearPendingPhase3(player);
+            com.abel.aov.skill.MuradSkillHandler.flushPendingPhase3(player);
         }
 
         // Sync hero stats về client mỗi 20 ticks
@@ -128,12 +145,13 @@ public class AovEventHandler {
             event.setAmount(finalDamage);
             DamageCalculator.applyLifesteal(player, finalDamage);
 
-            // Murad attack animation
+            // Murad attack animation + stack accumulation
             if (holdingMurad) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                         new com.abel.aov.network.PlayAnimationPacket(
                                 net.minecraft.resources.ResourceLocation
                                         .fromNamespaceAndPath("aov", "murad_attack")));
+                MuradStackData.addStack(player);
             }
 
         } catch (Exception e) {
@@ -243,5 +261,21 @@ public class AovEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         StatCalculator.recalculate(player);
         HeroSystem.checkAndActivate(player);
+    }
+
+    @SubscribeEvent
+    public void onPlayerClone(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone event) {
+        if (!event.isWasDeath()) return;
+        net.minecraft.nbt.CompoundTag oldData = event.getOriginal().getPersistentData();
+        net.minecraft.nbt.CompoundTag newData = event.getEntity().getPersistentData();
+        for (String key : oldData.getAllKeys()) {
+            if (key.startsWith("aov_")) {
+                newData.put(key, oldData.get(key).copy());
+            }
+        }
+        if (event.getEntity() instanceof ServerPlayer newPlayer) {
+            StatCalculator.recalculate(newPlayer);
+            com.abel.aov.shop.PlayerEquipmentData.syncToClient(newPlayer);
+        }
     }
 }

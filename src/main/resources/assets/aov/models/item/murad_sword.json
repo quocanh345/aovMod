@@ -9,13 +9,19 @@
       "scale": [0, 0, 0]
     },
     "firstperson_righthand": {
-      "scale": [0, 0, 0]
+      "rotation": [-16, 0, 0],
+      "translation": [4.75, -0.25, 0.25],
+      "scale": [1.64, 1.64, 1.64]
     },
     "firstperson_lefthand": {
-      "scale": [0, 0, 0]
+      "rotation": [-16, 0, 0],
+      "translation": [2.75, -0.25, 0.25],
+      "scale": [1.64, 1.64, 1.64]
     },
     "ground": {
-      "scale": [0, 0, 0]
+      "rotation": [44, 0, 0],
+      "translation": [0, -4, 0],
+      "scale": [1.43, 1.43, 1.43]
     },
     "gui": {
       "rotation": [32, 19, -46],

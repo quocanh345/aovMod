@@ -331,6 +331,17 @@ public class HeroUIScreen extends Screen {
                 if (mx >= sx && mx <= sx + SLOT_SZ && my >= slotY && my <= slotY + SLOT_SZ) {
                     selectedSlotIndex = i;
                     selectedFromSlot = true;
+                    // Populate selectedItem from the equipped slot so description + buttons render
+                    selectedItem = null;
+                    if (i < HeroUIData.equippedItemIds.size()) {
+                        String itemId = HeroUIData.equippedItemIds.get(i);
+                        if (!itemId.isEmpty()) {
+                            net.minecraft.world.item.Item itm =
+                                    net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                                            net.minecraft.resources.ResourceLocation.parse(itemId));
+                            if (itm instanceof ShopItem si) selectedItem = si;
+                        }
+                    }
                     return true;
                 }
             }
@@ -349,7 +360,7 @@ public class HeroUIScreen extends Screen {
                 if (m.cooldownReduction > 0) dy += LINE;
                 if (m.maxHPBonus > 0)        dy += LINE;
                 if (m.attackSpeedBonus > 0)  dy += LINE;
-                dy += 3 + LINE + selectedItem.getCost().size() * LINE + LINE + LINE + 4;
+                dy += 3 + LINE + selectedItem.getCost().size() * LINE + LINE + 4;
 
                 int btnW = DESC_W - 6;
                 int half = (btnW - 2) / 2;

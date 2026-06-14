@@ -213,10 +213,17 @@ public class AovMod {
                     context.enqueueWork(() -> {
                         Minecraft mc = Minecraft.getInstance();
                         if (mc.player == null) return;
-                        com.abel.aov.client.ClientAnimationHandler.currentAnimation = packet.animationId();
-                        com.abel.aov.client.ClientAnimationHandler.skillAnimationTicksRemaining = 15;
-                        com.abel.aov.client.PlayerAnimationHandler.play(
-                                mc.player, packet.animationId());
+                        // If the animation is already playing (client predicted), just refresh
+                        // the timer to avoid restarting it mid-playback.
+                        if (packet.animationId().equals(
+                                com.abel.aov.client.ClientAnimationHandler.currentAnimation)) {
+                            com.abel.aov.client.ClientAnimationHandler.skillAnimationTicksRemaining = 15;
+                        } else {
+                            com.abel.aov.client.ClientAnimationHandler.currentAnimation = packet.animationId();
+                            com.abel.aov.client.ClientAnimationHandler.skillAnimationTicksRemaining = 15;
+                            com.abel.aov.client.PlayerAnimationHandler.play(
+                                    mc.player, packet.animationId());
+                        }
                     });
                 }
         );
@@ -233,6 +240,11 @@ public class AovMod {
                         SkillHudData.superEnhancedMax = packet.superEnhancedMax();
                         SkillHudData.isEnhanced = packet.isEnhanced();
                         SkillHudData.isSuperEnhanced = packet.isSuperEnhanced();
+                        SkillHudData.muradStackCount = packet.muradStackCount();
+                        SkillHudData.muradSkill3Unlocked = packet.muradSkill3Unlocked();
+                        SkillHudData.muradWindowTicks = packet.muradWindowTicks();
+                        SkillHudData.muradWindowMax = packet.muradWindowMax();
+                        SkillHudData.muradUnlockTicks = packet.muradUnlockTicks();
                     });
                 }
         );

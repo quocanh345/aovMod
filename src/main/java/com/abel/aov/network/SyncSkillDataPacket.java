@@ -10,7 +10,12 @@ public record SyncSkillDataPacket(
         int superEnhancedTicks,
         int superEnhancedMax,
         boolean isEnhanced,
-        boolean isSuperEnhanced
+        boolean isSuperEnhanced,
+        int muradStackCount,
+        boolean muradSkill3Unlocked,
+        int muradWindowTicks,
+        int muradWindowMax,
+        int muradUnlockTicks
 ) implements CustomPacketPayload {
 
     public static final Type<SyncSkillDataPacket> TYPE = new Type<>(
@@ -24,7 +29,10 @@ public record SyncSkillDataPacket(
                     return new SyncSkillDataPacket(
                             buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                             buf.readVarInt(), buf.readVarInt(),
-                            buf.readBoolean(), buf.readBoolean()
+                            buf.readBoolean(), buf.readBoolean(),
+                            buf.readVarInt(), buf.readBoolean(),
+                            buf.readVarInt(), buf.readVarInt(),
+                            buf.readVarInt()
                     );
                 }
 
@@ -37,6 +45,11 @@ public record SyncSkillDataPacket(
                     buf.writeVarInt(packet.superEnhancedMax());
                     buf.writeBoolean(packet.isEnhanced());
                     buf.writeBoolean(packet.isSuperEnhanced());
+                    buf.writeVarInt(packet.muradStackCount());
+                    buf.writeBoolean(packet.muradSkill3Unlocked());
+                    buf.writeVarInt(packet.muradWindowTicks());
+                    buf.writeVarInt(packet.muradWindowMax());
+                    buf.writeVarInt(packet.muradUnlockTicks());
                 }
             };
 

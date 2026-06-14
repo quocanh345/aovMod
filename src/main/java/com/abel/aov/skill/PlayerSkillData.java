@@ -93,9 +93,11 @@ public class PlayerSkillData {
     private static final Map<UUID, Map<Integer, Integer>> cooldowns = new HashMap<>();
 
     public static void setCooldown(ServerPlayer player, int skillId, int ticks) {
+        double cdr = Math.min(com.abel.aov.stat.HeroStats.get(player).totalCooldownReduction, 0.4);
+        int reduced = (int) Math.round(ticks * (1.0 - cdr));
         cooldowns
                 .computeIfAbsent(player.getUUID(), k -> new HashMap<>())
-                .put(skillId, ticks);
+                .put(skillId, Math.max(0, reduced));
     }
 
     public static int getCooldown(ServerPlayer player, int skillId) {

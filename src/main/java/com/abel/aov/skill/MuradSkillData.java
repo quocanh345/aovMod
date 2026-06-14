@@ -5,7 +5,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class MuradSkillData {
@@ -14,6 +16,7 @@ public class MuradSkillData {
     private static final Map<UUID, Integer> phase = new HashMap<>();
     private static final Map<UUID, Integer> windowTicks = new HashMap<>();
     private static final Map<UUID, Vec3> shadowPos = new HashMap<>();
+    private static final Set<UUID> pendingPhase3 = new HashSet<>();
 
     public static int getPhase(ServerPlayer player) {
         return phase.getOrDefault(player.getUUID(), 0);
@@ -31,8 +34,24 @@ public class MuradSkillData {
         shadowPos.put(player.getUUID(), pos);
     }
 
+    public static int getWindowTicks(ServerPlayer player) {
+        return windowTicks.getOrDefault(player.getUUID(), 0);
+    }
+
     public static void setWindow(ServerPlayer player, int ticks) {
         windowTicks.put(player.getUUID(), ticks);
+    }
+
+    public static void setPendingPhase3(ServerPlayer player) {
+        pendingPhase3.add(player.getUUID());
+    }
+
+    public static boolean hasPendingPhase3(ServerPlayer player) {
+        return pendingPhase3.contains(player.getUUID());
+    }
+
+    public static void clearPendingPhase3(ServerPlayer player) {
+        pendingPhase3.remove(player.getUUID());
     }
 
     public static void reset(ServerPlayer player) {

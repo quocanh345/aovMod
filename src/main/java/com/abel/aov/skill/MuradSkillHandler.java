@@ -1,6 +1,8 @@
 package com.abel.aov.skill;
 
 import com.abel.aov.AovSkillConfig;
+import com.abel.aov.damage.DamageCalculator;
+import com.abel.aov.damage.DamageType;
 import com.abel.aov.item.MuradSwordItem;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +44,7 @@ public class MuradSkillHandler {
 
         performDash(player, serverLevel);
         sendAnimation(player, "skill1_1");
+        MuradStackData.addStack(player);
 
         MuradSkillData.setPhase(player, 1);
         MuradSkillData.setWindow(player, AovSkillConfig.CONFIG.muradWindowTicks.get());
@@ -51,7 +54,8 @@ public class MuradSkillHandler {
 
     private static void doPhase2(ServerPlayer player, ServerLevel serverLevel) {
         performDash(player, serverLevel);
-        sendAnimation(player, "skill1_1");
+        sendAnimation(player, "skill1_2");
+        MuradStackData.addStack(player);
 
         MuradSkillData.setPhase(player, 2);
         MuradSkillData.setWindow(player, AovSkillConfig.CONFIG.muradWindowTicks.get());
@@ -59,7 +63,18 @@ public class MuradSkillHandler {
 
     // ─── Lần 3: teleport về bóng, không damage ───────────────────────────────
 
+    // Called from AovEventHandler when pending phase3 fires after freeze ends
+    public static void flushPendingPhase3(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel sl)) return;
+        doPhase3(player, sl);
+    }
+
     private static void doPhase3(ServerPlayer player, ServerLevel serverLevel) {
+        // If player is still frozen (skill2/skill3 active), queue until freeze lifts
+        if (PlayerSkillData.isFrozen(player)) {
+            MuradSkillData.setPendingPhase3(player);
+            return;
+        }
         Vec3 shadow = MuradSkillData.getShadowPos(player);
         if (shadow != null) {
             player.teleportTo(shadow.x, shadow.y, shadow.z);
@@ -71,7 +86,7 @@ public class MuradSkillHandler {
                     20, 0.4, 0.4, 0.4, 0.05);
         }
 
-        sendAnimation(player, "skill1_2");
+        // Phase 3: no animation — client tick loop resumes idle/run automatically
 
         MuradSkillData.reset(player);
         PlayerSkillData.setCooldown(player, 10, AovSkillConfig.CONFIG.muradCooldownTicks.get());
@@ -111,11 +126,69 @@ public class MuradSkillHandler {
 
         // Gây damage + choáng mob trên đường lướt
         for (LivingEntity mob : mobs) {
-            mob.hurt(player.damageSources().playerAttack(player), (float) damage);
+            float finalDamage = DamageCalculator.calculate(player, mob, (float) damage, DamageType.PHYSICAL);
+            mob.hurt(player.damageSources().playerAttack(player), finalDamage);
             mob.addEffect(new MobEffectInstance(
                     MobEffects.MOVEMENT_SLOWDOWN,
                     stunTicks, 6, false, false));
         }
+    }
+
+    // ─── Skill 2: vòng năng lượng ────────────────────────────────────────────
+
+    public static void useSkill2(ServerPlayer player) {
+        if (!(player.getMainHandItem().getItem() instanceof MuradSwordItem)) return;
+        if (PlayerSkillData.isOnCooldown(player, 21)) return;
+        if (!(player.level() instanceof ServerLevel serverLevel)) return;
+
+        int freezeTicks = AovSkillConfig.CONFIG.muradSkill2FreezeTicks.get();
+
+        PlayerSkillData.freezePlayer(player);
+        player.setInvulnerable(true);
+
+        serverLevel.addFreshEntity(new com.abel.aov.entity.MuradRingEntity(
+                serverLevel,
+                player.getX(), player.getY(), player.getZ(),
+                player.getUUID()
+        ));
+
+        DelayedTaskQueue.schedule(freezeTicks, () -> {
+            PlayerSkillData.unfreezePlayer(player);
+            player.setInvulnerable(false);
+        });
+
+        PlayerSkillData.setCooldown(player, 21, AovSkillConfig.CONFIG.muradSkill2CooldownTicks.get());
+    }
+
+    // ─── Skill 3: đại kiếm khí ───────────────────────────────────────────────
+
+    public static void useSkill3(ServerPlayer player) {
+        if (!(player.getMainHandItem().getItem() instanceof MuradSwordItem)) return;
+        if (!MuradStackData.isSkill3Unlocked(player)) return;
+        if (PlayerSkillData.isOnCooldown(player, 22)) return;
+        if (!(player.level() instanceof ServerLevel serverLevel)) return;
+
+        // Spawn 5.5 blocks ahead in look direction (horizontal only)
+        Vec3 look = player.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
+        Vec3 spawnPos = player.position().add(flat.scale(5.5)).add(0, 1.0, 0);
+
+        serverLevel.addFreshEntity(new com.abel.aov.entity.MuradSlashEntity(
+                serverLevel,
+                spawnPos.x, spawnPos.y, spawnPos.z,
+                player.getUUID()
+        ));
+
+        // Freeze + invincible for 2 seconds (40 ticks)
+        PlayerSkillData.freezePlayer(player);
+        player.setInvulnerable(true);
+        DelayedTaskQueue.schedule(40, () -> {
+            PlayerSkillData.unfreezePlayer(player);
+            player.setInvulnerable(false);
+        });
+
+        MuradStackData.consumeUnlock(player);
+        PlayerSkillData.setCooldown(player, 22, AovSkillConfig.CONFIG.muradSkill3CooldownTicks.get());
     }
 
     // ─── Helper gửi animation về client ──────────────────────────────────────

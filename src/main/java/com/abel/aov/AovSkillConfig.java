@@ -63,6 +63,19 @@ public class AovSkillConfig {
     public final ModConfigSpec.DoubleValue muradSwordAttackSpeed;
     public final ModConfigSpec.DoubleValue muradSwordRange;
 
+    // ── Murad skill 2 ────────────────────────────────
+    public final ModConfigSpec.IntValue muradSkill2CooldownTicks;
+    public final ModConfigSpec.IntValue muradSkill2FreezeTicks;
+    public final ModConfigSpec.DoubleValue muradSkill2Damage;
+    public final ModConfigSpec.DoubleValue muradSkill2Radius;
+    public final ModConfigSpec.IntValue muradSkill2RingLifetimeTicks;
+
+    // ── Murad skill 3 ────────────────────────────────
+    public final ModConfigSpec.IntValue muradSkill3CooldownTicks;
+    public final ModConfigSpec.IntValue muradSkill3StacksRequired;
+    public final ModConfigSpec.IntValue muradSkill3UnlockTicks;
+    public final ModConfigSpec.IntValue muradSkill3IdleResetTicks;
+
     // ── Murad skill 1 ────────────────────────────────
     public final ModConfigSpec.IntValue muradCooldownTicks;
     public final ModConfigSpec.DoubleValue muradDashDistance;
@@ -193,6 +206,39 @@ public class AovSkillConfig {
         muradWindowTicks = builder
                 .comment("Window giữa các lần kích hoạt (100 = 5 giây)")
                 .defineInRange("window_ticks", 100, 1, 600);
+        builder.pop();
+
+        builder.push("murad_skill_2");
+        muradSkill2CooldownTicks = builder
+                .comment("Murad skill 2 cooldown (240 = 12 giây)")
+                .defineInRange("cooldown_ticks", 240, 1, 2400);
+        muradSkill2FreezeTicks = builder
+                .comment("Thời gian freeze + invincibility khi kích hoạt skill 2 (10 = 0.5 giây)")
+                .defineInRange("freeze_ticks", 10, 1, 100);
+        muradSkill2Damage = builder
+                .comment("Damage gây ra cho mỗi mob trong vòng")
+                .defineInRange("damage", 10.0, 0.0, 200.0);
+        muradSkill2Radius = builder
+                .comment("Bán kính của vòng (blocks)")
+                .defineInRange("radius", 4.0, 1.0, 20.0);
+        muradSkill2RingLifetimeTicks = builder
+                .comment("Thời gian tồn tại của vòng (140 = 7 giây)")
+                .defineInRange("ring_lifetime_ticks", 140, 20, 1200);
+        builder.pop();
+
+        builder.push("murad_skill_3");
+        muradSkill3CooldownTicks = builder
+                .comment("Murad skill 3 cooldown (240 = 12 giây)")
+                .defineInRange("cooldown_ticks", 240, 1, 2400);
+        muradSkill3StacksRequired = builder
+                .comment("Số stack cần để mở khóa skill 3")
+                .defineInRange("stacks_required", 4, 1, 20);
+        muradSkill3UnlockTicks = builder
+                .comment("Thời gian giữ unlock sau khi đủ stack (120 = 6 giây)")
+                .defineInRange("unlock_ticks", 120, 20, 600);
+        muradSkill3IdleResetTicks = builder
+                .comment("Thời gian idle không tích stack → reset (120 = 6 giây)")
+                .defineInRange("idle_reset_ticks", 120, 20, 600);
         builder.pop();
 
         builder.push("skill_3");

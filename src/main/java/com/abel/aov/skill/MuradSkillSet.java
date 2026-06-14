@@ -12,8 +12,12 @@ public class MuradSkillSet implements SkillSet {
     }
 
     @Override
-    public void useSkill2(ServerPlayer player, boolean isMoving) {}
+    public void useSkill2(ServerPlayer player, boolean isMoving) {
+        MuradSkillHandler.useSkill2(player);
+    }
 
     @Override
-    public void useSkill3(ServerPlayer player) {}
+    public void useSkill3(ServerPlayer player) {
+        MuradSkillHandler.useSkill3(player);
+    }
 }

@@ -3,6 +3,8 @@ package com.abel.aov;
 import com.abel.aov.client.*;
 import com.abel.aov.client.renderer.FlorentinoOrbRenderer;
 import com.abel.aov.client.renderer.FlorentinoProjRenderer;
+import com.abel.aov.client.renderer.MuradRingRenderer;
+import com.abel.aov.client.renderer.MuradSlashRenderer;
 import com.abel.aov.client.renderer.MuradSwordRenderer;
 import com.abel.aov.entity.ModEntities;
 import com.abel.aov.item.FlorentinoSwordItem;
@@ -28,7 +30,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -79,6 +80,10 @@ public class AovClient {
                 ModEntities.FLORENTINO_PROJ.get(), FlorentinoProjRenderer::new);
         event.registerEntityRenderer(
                 ModEntities.FLORENTINO_ORB.get(), FlorentinoOrbRenderer::new);
+        event.registerEntityRenderer(
+                ModEntities.MURAD_RING.get(), MuradRingRenderer::new);
+        event.registerEntityRenderer(
+                ModEntities.MURAD_SLASH.get(), MuradSlashRenderer::new);
     }
 
     private void onClientTick(ClientTickEvent.Post event) {
@@ -87,6 +92,11 @@ public class AovClient {
 
         boolean holdingFlorentino = mc.player.getMainHandItem().getItem() instanceof FlorentinoSwordItem;
         boolean holdingMurad = mc.player.getMainHandItem().getItem() instanceof MuradSwordItem;
+
+        // Suppress vanilla arm-swing animation for all heroes — PAL handles all animations.
+        if ((holdingFlorentino || holdingMurad) && mc.player.swinging) {
+            mc.player.swinging = false;
+        }
 
         if (isFrozen) {
             ModKeybinds.SKILL_1.consumeClick();
@@ -103,16 +113,65 @@ public class AovClient {
                 PlayerAnimationHandler.stop(mc.player);
                 currentAnimation = null;
             }
+            ClientAnimationHandler.muradSkillPhase = 0;
             return;
         }
 
-        // Đếm ngược skill animation — không override animation đang chạy
+        // Reset Murad local phase when skill is on cooldown (server reset the phase).
+        if (holdingMurad && SkillHudData.cd1 > 0) {
+            ClientAnimationHandler.muradSkillPhase = 0;
+        }
+
+        // ── Skill keys: processed BEFORE countdown to avoid input delay ──────────
+        // Skill activations override any currently-playing animation immediately.
+        if (ModKeybinds.SKILL_1.consumeClick()) {
+            if (SkillHudData.cd1 <= 0) {
+                PacketDistributor.sendToServer(new SkillPacket(1, false));
+                if (holdingFlorentino) {
+                    currentAnimation = PlayerAnimationHandler.SKILL1;
+                    PlayerAnimationHandler.play(mc.player, PlayerAnimationHandler.SKILL1);
+                    skillAnimationTicksRemaining = 15;
+                } else if (holdingMurad) {
+                    // Play immediately based on local phase — don't wait for server round-trip.
+                    ResourceLocation anim = muradSkill1AnimForPhase(ClientAnimationHandler.muradSkillPhase);
+                    if (anim != null) {
+                        currentAnimation = anim;
+                        PlayerAnimationHandler.play(mc.player, anim);
+                        skillAnimationTicksRemaining = 15;
+                    }
+                    ClientAnimationHandler.muradSkillPhase = (ClientAnimationHandler.muradSkillPhase + 1) % 3;
+                }
+            }
+        }
+        if (ModKeybinds.SKILL_2.consumeClick()) {
+            if (SkillHudData.cd2 <= 0) {
+                boolean moving = mc.player.input.getMoveVector().lengthSquared() > 0;
+                if (holdingFlorentino || holdingMurad) {
+                    PacketDistributor.sendToServer(new SkillPacket(2, moving));
+                }
+            }
+        }
+        if (ModKeybinds.SKILL_3.consumeClick()) {
+            if (SkillHudData.cd3 <= 0) {
+                if (holdingFlorentino) {
+                    PacketDistributor.sendToServer(new SkillPacket(3, false));
+                    currentAnimation = PlayerAnimationHandler.SKILL3;
+                    PlayerAnimationHandler.play(mc.player, PlayerAnimationHandler.SKILL3);
+                    skillAnimationTicksRemaining = 10;
+                } else if (holdingMurad && SkillHudData.muradSkill3Unlocked) {
+                    PacketDistributor.sendToServer(new SkillPacket(3, false));
+                }
+            }
+        }
+
+        // ── Animation countdown: only prevents idle/run from overriding ──────────
         if (skillAnimationTicksRemaining > 0) {
             skillAnimationTicksRemaining--;
+            if (skillAnimationTicksRemaining == 0) currentAnimation = null;
             return;
         }
 
-        // Idle/run tự động theo hero đang cầm
+        // ── Idle/run auto-play ────────────────────────────────────────────────────
         boolean isMoving = mc.player.input.getMoveVector().lengthSquared() > 0;
         ResourceLocation idleAnim = holdingMurad ? PlayerAnimationHandler.MURAD_IDLE : PlayerAnimationHandler.IDLE;
         ResourceLocation runAnim  = holdingMurad ? PlayerAnimationHandler.MURAD_RUN  : PlayerAnimationHandler.RUN;
@@ -122,39 +181,27 @@ public class AovClient {
             PlayerAnimationHandler.play(mc.player, targetAnim);
         }
 
-        // Skill keys
-        if (ModKeybinds.SKILL_1.consumeClick()) {
-            if (SkillHudData.cd1 <= 0) {
-                PacketDistributor.sendToServer(new SkillPacket(1, false));
-                if (holdingFlorentino) {
-                    // Florentino: play animation ngay client-side
-                    currentAnimation = PlayerAnimationHandler.SKILL1;
-                    PlayerAnimationHandler.play(mc.player, PlayerAnimationHandler.SKILL1);
-                    skillAnimationTicksRemaining = 15;
+        // ── Drive idle/run for other players visible to this client ─────────────
+        if (mc.level != null) {
+            for (AbstractClientPlayer p : mc.level.players()) {
+                if (p == mc.player) continue;
+                var pItem = p.getMainHandItem().getItem();
+                boolean pFlorentino = pItem instanceof FlorentinoSwordItem;
+                boolean pMurad = pItem instanceof MuradSwordItem;
+                if (!pFlorentino && !pMurad) {
+                    ClientAnimationHandler.otherPlayerAnims.remove(p.getUUID());
+                    continue;
                 }
-                // Murad: server gửi PlayAnimationPacket("skill1_1"/"skill1_2") về sau
+                boolean pMoving = p.getDeltaMovement().horizontalDistanceSqr() > 0.001;
+                ResourceLocation pTarget = pMoving
+                        ? (pMurad ? PlayerAnimationHandler.MURAD_RUN : PlayerAnimationHandler.RUN)
+                        : (pMurad ? PlayerAnimationHandler.MURAD_IDLE : PlayerAnimationHandler.IDLE);
+                ResourceLocation prev = ClientAnimationHandler.otherPlayerAnims.get(p.getUUID());
+                if (!pTarget.equals(prev)) {
+                    ClientAnimationHandler.otherPlayerAnims.put(p.getUUID(), pTarget);
+                    PlayerAnimationHandler.play(p, pTarget);
+                }
             }
-        }
-        if (ModKeybinds.SKILL_2.consumeClick()) {
-            if (SkillHudData.cd2 <= 0 && holdingFlorentino) {
-                boolean moving = mc.player.input.getMoveVector().lengthSquared() > 0;
-                PacketDistributor.sendToServer(new SkillPacket(2, moving));
-            }
-        }
-        if (ModKeybinds.SKILL_3.consumeClick()) {
-            if (SkillHudData.cd3 <= 0 && holdingFlorentino) {
-                PacketDistributor.sendToServer(new SkillPacket(3, false));
-                currentAnimation = PlayerAnimationHandler.SKILL3;
-                PlayerAnimationHandler.play(mc.player, PlayerAnimationHandler.SKILL3);
-                skillAnimationTicksRemaining = 10;
-            }
-        }
-        if (skillAnimationTicksRemaining > 0) {
-            skillAnimationTicksRemaining--;
-            if (skillAnimationTicksRemaining == 0) {
-                currentAnimation = null;
-            }
-            return;
         }
 
         // Nhạc super enhanced — chỉ Florentino
@@ -173,6 +220,14 @@ public class AovClient {
         if (ModKeybinds.ACTIVE_ITEM.consumeClick()) {
             PacketDistributor.sendToServer(new SkillPacket(99, false));
         }
+    }
+
+    private static ResourceLocation muradSkill1AnimForPhase(int phase) {
+        return switch (phase) {
+            case 0 -> PlayerAnimationHandler.MURAD_SKILL1_1;
+            case 1 -> PlayerAnimationHandler.MURAD_SKILL1_2;
+            default -> null; // phase 2: no animation
+        };
     }
 
     private void onLeftClick(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty event) {
@@ -261,8 +316,9 @@ public class AovClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         if (!isHoldingHeroSword(mc)) return;
-        if (LockTargetRenderer.lockedTargetUUID == null) return;
-        if (!mc.player.isUsingItem()) {
+        // Always prevent block breaking when holding any hero sword.
+        event.setCanceled(true);
+        if (LockTargetRenderer.lockedTargetUUID != null && !mc.player.isUsingItem()) {
             boolean isMoving = mc.player.input.getMoveVector().lengthSquared() > 0;
             PacketDistributor.sendToServer(new AttackPacket(isMoving));
         }
@@ -276,7 +332,6 @@ public class AovClient {
     }
 
     private void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-        // Không dùng enqueueWork — chạy trực tiếp sau khi mod layer đã load xong
         PlayerAnimationHandler.registerFactory();
     }
 
@@ -344,64 +399,41 @@ public class AovClient {
         event.setCanceled(true);
     }
 
-    /**
-     * Renders the fake GeckoLib Murad sword in world space at the right-arm bone position.
-     * The real MuradSwordItem model has scale [0,0,0] in display.json (invisible in-hand),
-     * so this handler provides the visible 3D model via PAL bone world position.
-     *
-     * Position notes (tune to match actual geo.json):
-     *  - Offset (0, -10/16, 0) moves from right_arm shoulder pivot to ~hand grip area.
-     *  - GeckoLib's preRender adds (0.5, 0.51, 0.5) centering — compensated below.
-     *  - If the sword appears off, adjust the translate values until grip aligns with hand.
-     */
+    private MuradSwordRenderer swordRenderer;
+    private MuradSwordRenderer getOrCreateSwordRenderer() {
+        if (swordRenderer == null) swordRenderer = new MuradSwordRenderer();
+        return swordRenderer;
+    }
+
     private void onRenderFakeSword(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
+        if (mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON) return;
 
         ItemStack mainHandStack = mc.player.getMainHandItem();
-        if (!(mainHandStack.getItem() instanceof MuradSwordItem swordItem)) return;
+        if (!(mainHandStack.getItem() instanceof MuradSwordItem)) return;
 
-        AbstractClientPlayer player = mc.player;
-        AovPlayerAnimController controller = PlayerAnimationHandler.getController(player);
+        AovPlayerAnimController controller = PlayerAnimationHandler.getController(mc.player);
         if (controller == null) return;
 
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         Vec3 cam = event.getCamera().getPosition();
 
-        // Get right_arm bone world PoseStack (returns null when bone not in active animation)
-        PoseStack bonePose = controller.getBoneWorldPositionPoseStack("right_arm", partialTick, cam);
+        PoseStack bonePose = controller.getSwordWorldPositionPoseStack(partialTick, cam);
         if (bonePose == null) return;
 
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
-
-        // Replace scene matrix with the bone's absolute camera-relative world transform.
-        // The RenderLevelStageEvent poseStack is at camera-origin (identity), so this is safe.
         poseStack.last().pose().set(bonePose.last().pose());
         poseStack.last().normal().set(bonePose.last().normal());
-
-        // Offset from shoulder pivot to hand grip along bone-local -Y axis.
-        // Tune this value once the actual murad_sword.geo.json geometry is set up.
-        poseStack.translate(0.0, -10.0 / 16.0, 0.0);
-
-        // Compensate for GeoItemRenderer.preRender's centering offset (0.5, 0.51, 0.5)
         poseStack.translate(-0.5, -0.51, -0.5);
 
-        // Retrieve the GeckoLib renderer registered for MuradSwordItem
-        var ext = IClientItemExtensions.of(swordItem);
-        if (!(ext.getCustomRenderer() instanceof MuradSwordRenderer renderer)) {
-            poseStack.popPose();
-            return;
-        }
-
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
-        int packedLight = mc.level.getLightEngine().getRawBrightness(player.blockPosition(), 0);
-
-        renderer.renderByItem(mainHandStack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
+        getOrCreateSwordRenderer().renderByItem(mainHandStack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                poseStack, bufferSource, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY);
         bufferSource.endBatch();
-
         poseStack.popPose();
     }
 }

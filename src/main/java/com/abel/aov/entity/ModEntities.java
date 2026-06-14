@@ -27,4 +27,20 @@ public class ModEntities {
                             .clientTrackingRange(8)
                             .build("florentino_orb")
             );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MuradRingEntity>> MURAD_RING =
+            ENTITY_TYPES.register("murad_ring", () ->
+                    EntityType.Builder.<MuradRingEntity>of(MuradRingEntity::new, MobCategory.MISC)
+                            .sized(1.0f, 0.5f)
+                            .clientTrackingRange(16)
+                            .build("murad_ring")
+            );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MuradSlashEntity>> MURAD_SLASH =
+            ENTITY_TYPES.register("murad_slash", () ->
+                    EntityType.Builder.<MuradSlashEntity>of(MuradSlashEntity::new, MobCategory.MISC)
+                            .sized(11.0f, 4.0f)
+                            .clientTrackingRange(16)
+                            .build("murad_slash")
+            );
 }

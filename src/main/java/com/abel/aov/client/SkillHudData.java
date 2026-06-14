@@ -10,4 +10,9 @@ public class SkillHudData {
     public static boolean isSuperEnhanced = false;
     public static boolean skill2Hit = false;
     public static boolean hasActiveHero = false;
+    public static int muradStackCount = 0;
+    public static boolean muradSkill3Unlocked = false;
+    public static int muradWindowTicks = 0;
+    public static int muradWindowMax = 100;
+    public static int muradUnlockTicks = 0;
 }
